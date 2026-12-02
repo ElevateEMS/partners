@@ -135,3 +135,17 @@ legend { font-size: 15px; font-weight: 600; padding: 0 6px; }
 #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(20px); background: var(--ink); color: #fff; padding: 10px 18px; border-radius: 8px;
   font-size: 14px; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; max-width: calc(100% - 32px); text-align: center; }
 #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* Full progress cards: a tap-to-open summary; two across on a computer */
+.tap-card { cursor: pointer; }
+article.tap-card:hover { border-color: var(--taupe); }
+.stu.is-open > .tap-card { position: relative; padding-right: 0; }
+.close-caret { position: absolute; left: 0; bottom: -2px; font-size: 11px; color: var(--muted); display: none; }
+.sum { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line-soft); font-size: 14px; color: var(--muted); }
+.sum b { color: var(--ink); font-weight: 600; }
+.sum .caret { margin-left: auto; font-size: 12px; }
+@media (min-width: 900px) {
+  .top, .tabs, .wrap { max-width: 1000px; }
+  .cards { grid-template-columns: 1fr 1fr; align-items: start; }
+}
+.frac { display: inline-block; min-width: 3.6em; text-align: right; font-variant-numeric: tabular-nums; }

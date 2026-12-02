@@ -30,7 +30,7 @@ const readJson = k => { try { return JSON.parse(keep(k) || 'null'); } catch { re
 const S = {
   session: keep('partner-session'), data: readJson('partner-data'), // (the last copy shows at once; a fresh one follows)
   step: 'email', email: keep('partner-email') || '', // email | code
-  cohort: keep('partner-cohort') || '', open: {}, search: '',
+  cohort: keep('partner-cohort') || '', open: {}, card: {}, search: '',
   busy: false, loading: false, err: '', note: '', menu: false, at: 0,
 };
 
@@ -140,30 +140,45 @@ function cohortView(c) {
     </section>`;
 }
 
+// A Full progress card is a short summary (name, grade, Active/Quiet, assignments · contacts · cleared) that opens with a
+// tap to everything: the activity numbers, both bars, the four checks. Grade only / Grade + activity cards are short
+// already and are always open.
+const bar = (n, of) => `<span class="bar"><span style="width:${Math.min(100, of ? n / of * 100 : 0)}%"></span></span>`;
 function studentCard(s) {
-  const g = s.grade, a = s.activity, p = s.progress, id = S.cohort + '|' + s.name, open = !!S.open[id];
+  const g = s.grade, a = s.activity, p = s.progress, id = S.cohort + '|' + s.name, listOpen = !!S.open[id], open = !p || !!S.card[id];
   const grade = g ? `<div class="grade ${g.pass ? '' : 'low'}"><b>${pct(g.value)}</b><span>${g.final ? 'Course grade' : 'Coursework so far'}</span></div>`
     : '<div class="grade none"><b>–</b><span>No grade yet</span></div>';
-  const act = a ? `<div class="act">
-      ${a.flag ? `<span class="tag ${a.flag === 'Active' ? 'sage' : 'honey'}" title="${a.flag === 'Active' ? 'Signed in to the Student Hub in the last 7 days' : 'No Student Hub sign-in in the last 7 days'}">${a.flag}</span>` : ''}
+  const flag = a && a.flag ? `<span class="tag ${a.flag === 'Active' ? 'sage' : 'honey'}" title="${a.flag === 'Active' ? 'Signed in to the Student Hub in the last 7 days' : 'No Student Hub sign-in in the last 7 days'}">${a.flag}</span>` : '';
+  const yes = '<span class="yes">✓</span>', no = '<span class="no">–</span>';
+  if (p && !open) {
+    const done = p.assignments.filter(x => x.done).length, total = p.assignments.length;
+    const cleared = [p.clinical, /card/i.test(p.cpr || ''), p.background, p.attestation].filter(Boolean).length;
+    return `<article class="stu tap-card" data-act="card" data-id="${esc(id)}" role="button" aria-expanded="false">
+      <div class="stu-head"><h3>${esc(s.name)}</h3>${grade}</div>
+      ${a ? `<div class="act">${flag}<span>Last sign-in <b>${esc(when(a.last))}</b></span></div>` : ''}
+      <div class="sum"><span>Assignments <b>${done}/${total}</b></span><span>Contacts <b>${p.contacts}/${p.contactsGoal}</b></span><span><b>${cleared} of 4</b> cleared</span><span class="caret">▸</span></div>
+    </article>`;
+  }
+  const act = a ? `<div class="act">${flag}
       <span>Last sign-in <b>${esc(when(a.last))}</b></span>
       <span><b>${a.week}</b> this week</span>
       <span><b>${esc(mins(a.totalMin))}</b> total${a.avgMin != null ? ` · avg ${esc(mins(a.avgMin))}` : ''}</span></div>` : '';
   let prog = '';
   if (p) {
-    const done = p.assignments.filter(x => x.done).length, yes = '<span class="yes">✓</span>', no = '<span class="no">–</span>';
+    const done = p.assignments.filter(x => x.done).length, total = p.assignments.length;
     const line = (label, val) => `<li><span>${label}</span><b>${val}</b></li>`;
     prog = `<ul class="prog">
-        <li class="tap" data-act="assign" data-id="${esc(id)}" role="button" aria-expanded="${open}"><span>Assignments <span class="caret">${open ? '▾' : '▸'}</span></span><b>${done === p.assignments.length ? yes + ' ' : ''}${done} of ${p.assignments.length}</b></li>
-        ${open ? `<li class="assign-list"><ul>${p.assignments.map(x => `<li>${x.done ? yes : no} ${esc(x.label)}</li>`).join('')}</ul></li>` : ''}
-        <li><span>Patient contacts</span><b><span class="bar"><span style="width:${Math.min(100, p.contacts / p.contactsGoal * 100)}%"></span></span>${p.contacts} / ${p.contactsGoal}</b></li>
-        ${line('Clinical clearance', p.clinical ? yes + ' Eligible' : no + ' Not yet')}
+        <li class="tap" data-act="assign" data-id="${esc(id)}" role="button" aria-expanded="${listOpen}"><span>Assignments <span class="caret">${listOpen ? '▾' : '▸'}</span></span><b>${bar(done, total)}<span class="frac">${done} / ${total}</span></b></li>
+        ${listOpen ? `<li class="assign-list"><ul>${p.assignments.map(x => `<li>${x.done ? yes : no} ${esc(x.label)}</li>`).join('')}</ul></li>` : ''}
+        <li><span>Patient contacts</span><b>${bar(p.contacts, p.contactsGoal)}<span class="frac">${p.contacts} / ${p.contactsGoal}</span></b></li>
+        ${line('Clinical clearance', p.clinical ? yes + ' Eligible' : no)}
         ${line('CPR', p.cpr ? (/card/i.test(p.cpr) ? yes + ' ' : '') + esc(p.cpr) : no)}
         ${line('Background check', p.background ? yes + ' Scheduled' : no)}
         ${line('Academy Week attestation', p.attestation ? yes + ' Done' : no)}
       </ul>`;
   }
-  return `<article class="stu"><div class="stu-head"><h3>${esc(s.name)}</h3>${grade}</div>${act}${prog}</article>`;
+  const head = `<div class="stu-head"><h3>${esc(s.name)}</h3>${grade}</div>`;
+  return `<article class="stu ${p ? 'is-open' : ''}">${p ? `<div class="tap-card" data-act="card" data-id="${esc(id)}" role="button" aria-expanded="true">${head}<span class="caret close-caret">▾</span></div>` : head}${act}${prog}</article>`;
 }
 
 /* ---------- Events ---------- */
@@ -205,6 +220,7 @@ document.addEventListener('click', async e => {
   if (a === 'signout') { signOut(); render(); }
   if (a === 'cohort') { S.cohort = el.dataset.k; keep('partner-cohort', S.cohort); S.search = ''; render(); scrollTo(0, 0); }
   if (a === 'assign') { S.open[el.dataset.id] = !S.open[el.dataset.id]; render(); }
+  if (a === 'card') { S.card[el.dataset.id] = !S.card[el.dataset.id]; render(); }
 });
 document.addEventListener('input', e => { if (e.target.id === 'search') { S.search = e.target.value; render(); } });
 // Live: fresh numbers whenever the page comes back into view (at most once a minute), and every 5 minutes while open.
@@ -229,7 +245,10 @@ function sampleCall(action, p) {
     return wait({ partners: ['Henrico Hatzalah'], email: p.email || 'avi@example.org', at: new Date().toISOString(), cohorts: [
       { key: 'Fall 2026', whole: true, dates: { firstDay: add(-110), cpr: add(-70), backgroundDue: add(-30), attestDue: add(-1), awStart: add(0), awEnd: add(4) }, students: [
         stu('Alvarez, Marco', 91.5, 3, 5, 1240, 10), stu('Bennett, Kayla', 86, 30, 3, 860, 8), stu('Chen, Olivia', 76, 220, 0, 410, 5),
-        stu('Dawson, Tyler (TJ)', null, null, 0, 0, 2), { name: 'Ellis, Jordan', status: 'Dropped/Withdrawn', level: 'Full progress' }] },
+        stu('Dawson, Tyler (TJ)', null, null, 0, 0, 2),
+        ...['Foster, Amara', 'Grant, Elijah', 'Hughes, Sophie', 'Iverson, Caleb', 'Jackson, Nia', 'Keller, Ryan', 'Lopez, Isabella', 'Morgan, Avery', 'Nguyen, Daniel', 'Owens, Harper', 'Patel, Riya', 'Quinn, Lucas', 'Reyes, Mia', 'Singh, Arjun', 'Turner, Grace', 'Underwood, Eli']
+          .map((n, i) => stu(n, [88, 79, 93, 84, 71, 90, 86, 82][i % 8], [5, 40, 200, 12, 90, 3, 400, 26][i % 8], i % 4, 300 + i * 55, (i * 3) % 11)),
+        { name: 'Ellis, Jordan', status: 'Dropped/Withdrawn', level: 'Full progress' }] },
       { key: 'Spring 2027', whole: false, dates: { firstDay: add(40), cpr: add(80), backgroundDue: add(120), attestDue: add(149), awStart: add(150), awEnd: add(154) }, students: [
         { name: 'Foster, Amara', status: 'Active', level: 'Grade only', grade: null }] },
     ] });
