@@ -245,3 +245,46 @@ button.ct-name:hover { background: var(--blush-soft); }
 .ct-name .caret { font-size: 14px; }
 .ct-info svg { width: 23px; height: 23px; }
 @media (max-width: 760px) { .ct-name { font-size: 22px; } }
+/* Sign-in card: a navy band with the white logo */
+.signin-card { padding: 0; overflow: hidden; }
+.signin-band { background: var(--navy); padding: 18px 0 16px; }
+.signin-band img { width: 76px; height: 76px; display: block; margin: 0 auto; }
+.signin-body { padding: 20px 22px 24px; }
+.links .link:disabled { color: var(--muted); text-decoration: none; cursor: default; }
+/* Settings (gear) menu items with icons; Report a problem box */
+.menu-pop button { display: flex; align-items: center; gap: 10px; }
+.menu-pop button svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.report-in { width: 100%; font: inherit; font-size: 16px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 6px; resize: vertical; margin: 8px 0 10px; }
+.report-in:focus { outline: 2px solid rgba(2, 39, 61, .35); border-color: var(--navy); }
+.pop-foot { display: flex; justify-content: flex-end; }
+/* Bella / Nick: the "Viewing as" bar */
+.as-bar { background: #fff4d6; color: #5c4300; border-bottom: 1px solid #ecd9a6; padding: 7px 16px; display: flex; justify-content: center; align-items: center; gap: 14px; flex-wrap: wrap; font-size: 14px; }
+.as-bar label { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
+.as-bar select { font: inherit; font-weight: 500; padding: 4px 8px; border: 1px solid #ecd9a6; border-radius: 6px; background: #fff; }
+.as-note { font-size: 12px; opacity: .8; }
+/* Messages */
+.chat-btn { position: relative; }
+.chat-dot { position: absolute; top: 6px; right: 6px; width: 9px; height: 9px; border-radius: 50%; background: #d92d20; border: 2px solid #fff; }
+.note-btn { border: 0; background: none; padding: 2px 4px; margin-left: 6px; border-radius: 6px; cursor: pointer; color: var(--taupe); display: inline-flex; align-items: center; gap: 2px; vertical-align: middle; font-size: 12px; font-weight: 700; }
+.note-btn svg, .note-line svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.note-btn:hover { background: var(--blush-soft); color: var(--navy); }
+.note-btn.has { color: var(--navy); }
+.roster td.name { white-space: nowrap; }
+.note-line { display: flex; width: 100%; border: 0; border-top: 1px solid var(--line-soft); background: none; cursor: pointer; color: var(--navy); font-size: 13.5px; font-weight: 500; align-items: center; gap: 6px; padding: 9px 0 0; margin-top: 10px; }
+.note-line:hover { color: var(--navy); }
+.chat-pop { width: min(560px, 100%); max-height: calc(100dvh - 32px); display: flex; flex-direction: column; }
+.chat-filter { margin: 0 0 6px; font-size: 13px; color: var(--muted); }
+.msgs { list-style: none; margin: 6px 0; padding: 4px 2px; overflow-y: auto; flex: 1 1 auto; min-height: 80px; max-height: 50dvh; display: grid; gap: 8px; align-content: start; }
+.msg { max-width: 85%; padding: 8px 12px; border-radius: 12px; background: var(--blush-soft); font-size: 14.5px; }
+.msg.mine { justify-self: end; background: #e3ecf5; }
+.msg-top { display: flex; justify-content: space-between; gap: 10px; font-size: 12px; color: var(--muted); }
+.msg-top b { color: var(--ink); font-weight: 600; }
+.msg p { margin: 4px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.msg-tag { display: inline-block; margin-top: 4px; font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 4px; background: #fff; color: var(--navy); }
+.msg-acts { display: flex; justify-content: flex-end; gap: 12px; margin-top: 4px; }
+.msg-acts .link { font-size: 12px; }
+.link.danger { color: var(--rose); }
+.msg-empty { padding: 10px 2px; font-size: 14px; }
+.chat-new { border-top: 1px solid var(--line-soft); padding-top: 10px; }
+.chat-about { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+.chat-about select { flex: 1; font: inherit; font-size: 14px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--ink); }
