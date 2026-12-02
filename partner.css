@@ -266,13 +266,7 @@ button.ct-name:hover { background: var(--blush-soft); }
 /* Messages */
 .chat-btn { position: relative; }
 .chat-dot { position: absolute; top: 6px; right: 6px; width: 9px; height: 9px; border-radius: 50%; background: #d92d20; border: 2px solid #fff; }
-.note-btn { border: 0; background: none; padding: 2px 4px; margin-left: 6px; border-radius: 6px; cursor: pointer; color: var(--taupe); display: inline-flex; align-items: center; gap: 2px; vertical-align: middle; font-size: 12px; font-weight: 700; }
-.note-btn svg, .note-line svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-.note-btn:hover { background: var(--blush-soft); color: var(--navy); }
-.note-btn.has { color: var(--navy); }
 .roster td.name { white-space: nowrap; }
-.note-line { display: flex; width: 100%; border: 0; border-top: 1px solid var(--line-soft); background: none; cursor: pointer; color: var(--navy); font-size: 13.5px; font-weight: 500; align-items: center; gap: 6px; padding: 9px 0 0; margin-top: 10px; }
-.note-line:hover { color: var(--navy); }
 .chat-pop { width: min(560px, 100%); max-height: calc(100dvh - 32px); display: flex; flex-direction: column; }
 .chat-filter { margin: 0 0 6px; font-size: 13px; color: var(--muted); }
 .msgs { list-style: none; margin: 6px 0; padding: 4px 2px; overflow-y: auto; flex: 1 1 auto; min-height: 80px; max-height: 50dvh; display: grid; gap: 8px; align-content: start; }
@@ -292,4 +286,4 @@ button.ct-name:hover { background: var(--blush-soft); }
   background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%236a737d' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 12px center / 12px 8px; }
 .code-in.checking { color: var(--muted); background: var(--blush-soft) !important; }
 .msg-empty a { color: var(--navy); }
-.chat-btn svg, .note-btn svg, .note-line svg { stroke-width: 1.6; }
+.chat-btn svg { stroke-width: 1.6; }

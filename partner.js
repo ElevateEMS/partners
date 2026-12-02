@@ -188,13 +188,6 @@ function reportView() {
 /* ---------- Messages: one conversation with Elevate EMS per cohort; a message can be about one student ---------- */
 const CONTACT_EMAILS = 'gbrown@elevateemsacademy.com,nbrown@elevateemsacademy.com'; // ("email us directly": Bella and Nick)
 const curCohort = () => S.data && (S.data.cohorts || []).find(x => x.key === S.cohort);
-const msgCount = s => { const c = curCohort(); return c ? c.msgs.filter(m => m.sid === s.sid).length : 0; };
-// The little note icon by a student (opens the conversation, showing just them) and the phone card line.
-const NOTE_ICON = '<svg viewBox="0 0 24 24"><path d="M16 9.6c3.3 0 6 2.2 6 5 0 1.3-.6 2.5-1.6 3.4l.9 2.8-3.1-1.4c-.7.2-1.4.3-2.2.3-3.3 0-6-2.2-6-5s2.7-5.1 6-5.1z" fill="currentColor" stroke="none"/><path d="M10 3.4c4.4 0 8 2.9 8 6.5s-3.6 6.5-8 6.5c-1 0-2-.1-2.9-.4L3 17.8l1.3-3.6C2.9 13 2 11.5 2 9.9c0-3.6 3.6-6.5 8-6.5z" fill="#fff"/><circle cx="6.6" cy="9.9" r="1.1" fill="currentColor" stroke="none"/><circle cx="10" cy="9.9" r="1.1" fill="currentColor" stroke="none"/><circle cx="13.4" cy="9.9" r="1.1" fill="currentColor" stroke="none"/></svg>';
-function noteBtn(s) { if (!s.sid) return ''; const n = msgCount(s);
-  return `<button class="note-btn ${n ? 'has' : ''}" data-act="pop" data-k="chat" data-sid="${esc(s.sid)}" title="Messages about ${esc(s.name)}" aria-label="Messages about ${esc(s.name)}">${NOTE_ICON}${n ? `<span>${n}</span>` : ''}</button>`; }
-function msgLine(s) { if (!s.sid) return ''; const n = msgCount(s);
-  return `<button class="note-line" data-act="pop" data-k="chat" data-sid="${esc(s.sid)}">${NOTE_ICON}${n ? n + ' message' + (n === 1 ? '' : 's') : 'Message about ' + esc(s.name.split(',')[1] ? s.name.split(',')[1].trim().split(' ')[0] : s.name)}</button>`; }
 function chatView(c) {
   const sid = S.pop.sid || '', ch = S.chat || {}, st = sid ? c.students.find(x => x.sid === sid) : null;
   const list = c.msgs.filter(m => !sid || m.sid === sid), admin = !!(S.data && S.data.admin);
@@ -275,7 +268,7 @@ function studentCard(s) {
     return `<article class="stu tap-card" data-act="card" data-id="${esc(id)}" role="button" aria-expanded="false">
       <div class="stu-head"><h3>${esc(s.name)}</h3>${grade}</div>
       ${a ? `<div class="act">${flag}<span>Last sign-in <b>${esc(when(a.last))}</b></span></div>` : ''}
-      <div class="sum"><span>Paperwork <b>${p.paperwork.length ? p.paperwork.filter(x => x.done).length + '/' + p.paperwork.length : '–'}</b></span><span>Assignments <b>${done}/${total}</b></span><span>Contacts <b>${p.contacts}/${p.contactsGoal}</b></span><span><b>${cleared} of 4</b> cleared</span><span class="caret">▸</span></div>${msgLine(s)}
+      <div class="sum"><span>Paperwork <b>${p.paperwork.length ? p.paperwork.filter(x => x.done).length + '/' + p.paperwork.length : '–'}</b></span><span>Assignments <b>${done}/${total}</b></span><span>Contacts <b>${p.contacts}/${p.contactsGoal}</b></span><span><b>${cleared} of 4</b> cleared</span><span class="caret">▸</span></div>
     </article>`;
   }
   const act = a ? `<div class="act">${flag}
@@ -300,7 +293,7 @@ function studentCard(s) {
       </ul>`;
   }
   const head = `<div class="stu-head"><h3>${esc(s.name)}</h3>${grade}</div>`;
-  return `<article class="stu ${p ? 'is-open' : ''}">${p ? `<div class="tap-card" data-act="card" data-id="${esc(id)}" role="button" aria-expanded="true">${head}<span class="caret close-caret">▾</span></div>` : head}${act}${prog}${msgLine(s)}</article>`;
+  return `<article class="stu ${p ? 'is-open' : ''}">${p ? `<div class="tap-card" data-act="card" data-id="${esc(id)}" role="button" aria-expanded="true">${head}<span class="caret close-caret">▾</span></div>` : head}${act}${prog}</article>`;
 }
 
 // Computers (900px and wider): one row per student, like the Admin app's Roster. Columns follow the highest level shared
@@ -350,7 +343,7 @@ function rosterTable(list) {
   const head = `<tr><th class="n">#</th>${top >= 2 ? th('name', 'Student', 'name') : '<th class="name">Student</th>'}${th('grade', 'Course<br>Grade', 'grade-col')}${top >= 2 ? th('paper', 'First Class<br>Paperwork') : ''}${top >= 2 ? full.map(([k, h]) => th(k, h)).join('') : ''}${actCols.map(([k, h]) => th(k, h)).join('')}${top >= 2 ? th('last', 'Last<br>Active', 'last') : ''}</tr>`;
   const row = (s, i) => {
     const g = s.grade, a = s.activity, p = s.progress, id = S.cohort + '|' + s.name;
-    const name = (a && top >= 2 ? `<button class="name-btn" data-act="pop" data-k="who" data-id="${esc(id)}" title="Student Hub activity">${esc(s.name)}</button>` : esc(s.name)) + noteBtn(s);
+    const name = (a && top >= 2 ? `<button class="name-btn" data-act="pop" data-k="who" data-id="${esc(id)}" title="Student Hub activity">${esc(s.name)}</button>` : esc(s.name));
     const grade = gradeCell(g);
     let cells = '';
     if (top >= 2) {
@@ -387,7 +380,7 @@ function awTable(list) {
   const mark = v => v === 'Pass' ? '<span class="pf pass">Pass</span>' : v === 'Fail' ? '<span class="pf fail">Fail</span>' : no;
   const row = (s, i) => {
     const a = s.activity, p = s.progress, w = s.aw, id = S.cohort + '|' + s.name;
-    const name = (a ? `<button class="name-btn" data-act="pop" data-k="who" data-id="${esc(id)}" title="Student Hub activity">${esc(s.name)}</button>` : esc(s.name)) + noteBtn(s);
+    const name = (a ? `<button class="name-btn" data-act="pop" data-k="who" data-id="${esc(id)}" title="Student Hub activity">${esc(s.name)}</button>` : esc(s.name));
     const cells = !w ? cols.map(() => '<td></td>').join('') : `<td><span class="chip ${p.contacts >= p.contactsGoal ? 'done' : ''}">${p.contacts} / ${p.contactsGoal}</span></td>
       <td>${w.skills ? yes : no}</td><td>${mark(w.psych)}</td><td>${w.lastPaper ? yes : no}</td><td>${mark(w.dispo)}</td>
       <td>${w.conduct.length ? `<button class="chip warn" data-act="pop" data-k="conduct" data-id="${esc(id)}" title="Type and date of each">${w.conduct.length}</button>` : no}</td>`;
@@ -408,7 +401,7 @@ function awCard(s) {
       ${line('All skills', w.skills ? yes + ' Signed off' : no)}${line('Psychomotor exam', mark(w.psych))}${line('Last class paperwork', w.lastPaper ? yes + ' Signed' : no)}
       ${line('Final disposition', mark(w.dispo))}
       <li ${w.conduct.length ? `class="tap" data-act="pop" data-k="conduct" data-id="${esc(id)}" role="button"` : ''}><span>Conduct${w.conduct.length ? ' <span class="caret">▸</span>' : ''}</span><b>${w.conduct.length ? `<span class="chip warn">${w.conduct.length}</span>` : no}</b></li>
-    </ul>` : ''}${msgLine(s)}</article>`;
+    </ul>` : ''}</article>`;
 }
 
 // The pop-up from the table: their activity (who) or their assignments (assign). S.pop = { k, id }.
