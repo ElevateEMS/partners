@@ -285,7 +285,7 @@ function studentCard(s) {
         <li class="tap" data-act="assign" data-id="${esc(id)}" role="button" aria-expanded="${listOpen}"><span>Assignments <span class="caret">${listOpen ? '▾' : '▸'}</span></span><b>${bar(done, total)}<span class="frac">${done} / ${total}</span></b></li>
         ${listOpen ? `<li class="assign-list"><ul>${p.assignments.map(x => `<li>${x.done ? yes : no} ${esc(x.label)}</li>`).join('')}</ul></li>` : ''}
         <li><span>Patient contacts</span><b>${bar(p.contacts, p.contactsGoal)}<span class="frac">${p.contacts} / ${p.contactsGoal}</span></b></li>
-        ${line('Clinical clearance', p.clinical ? yes + ' Eligible' : no)}
+        ${line('Clinical clearance', p.clinical ? yes + ' Cleared' : no)}
         ${line('CPR card', p.cpr ? (/card/i.test(p.cpr) ? yes + ' ' : '') + esc(p.cpr) : no)}
         ${line('Background check', p.background ? yes + ' Scheduled' : no)}
         ${line('Academy Week attestation', p.attestation ? yes + ' Done' : no)}
@@ -319,7 +319,7 @@ const COL_TIPS = {
   conduct: 'Academy Week conduct, like tardiness or leaving early. Click a number to see the type and date of each.',
   cpr: '✓ Card = their CPR card is uploaded. Otherwise, the date of the CPR class they signed up for (if applicable).',
   bg: '✓ = FieldPrint fingerprinting is scheduled. Due one month before Academy Week.',
-  clin: 'Eligible = they’ve completed all the assignments and coursework required to begin patient contacts.',
+  clin: 'Cleared = their CPR card, background check, Ride Along Agreement, Vital Signs Practice and Ride Along Readiness attestation are all done, so they can begin ride-alongs and patient contacts.',
   pc: 'Patient contacts from ride-alongs. 10 are required per VAOEMS requirements, and at least 5 must be real patient contacts to attend Academy Week. The rest can be simulated with staff at Academy Week.',
   assign: 'Student Hub assignments done, out of 10. Click a number to see which ones.',
   aw: 'Confirms they’ve finished everything needed to attend Academy Week. Due the day before it starts.',
@@ -351,7 +351,7 @@ function rosterTable(list) {
       else {
         const done = p.assignments.filter(x => x.done).length, paper = p.paperwork.filter(x => x.done).length;
         cells = `<td>${!p.paperwork.length ? no : `<button class="chip ${paper === p.paperwork.length ? 'done' : ''}" data-act="pop" data-k="paper" data-id="${esc(id)}" title="Which ones are done">${paper} / ${p.paperwork.length}</button>`}</td><td>${/card/i.test(p.cpr || '') ? yes + ' Card' : p.cpr ? esc(p.cpr.replace(/^CPR c/, 'C').replace(/\/(20)?\d\d$/, '')) : no}</td>
-          <td>${p.background ? yes : no}</td><td>${p.clinical ? yes + ' Eligible' : no}</td>
+          <td>${p.background ? yes : no}</td><td>${p.clinical ? yes + ' Cleared' : no}</td>
           <td><span class="chip ${p.contacts >= p.contactsGoal ? 'done' : ''}">${p.contacts} / ${p.contactsGoal}</span></td>
           <td><button class="chip ${done === p.assignments.length ? 'done' : ''}" data-act="pop" data-k="assign" data-id="${esc(id)}" title="Which ones are done">${done} / ${p.assignments.length}</button></td>
           <td>${p.attestation ? yes : no}</td>`;
