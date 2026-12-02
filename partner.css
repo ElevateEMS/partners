@@ -161,7 +161,7 @@ article.tap-card:hover { border-color: var(--taupe); }
 .name-btn { all: unset; cursor: pointer; font-weight: 600; color: var(--navy); }
 .name-btn:hover { text-decoration: underline; text-underline-offset: 3px; }
 .roster td.name { font-weight: 600; }
-.grade-c b { font-size: 15px; color: var(--navy); }
+.grade-c b { font-size: 17px; font-weight: 700; color: var(--navy); }
 .grade-c b.low { color: var(--rose); }
 .chip { display: inline-block; border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 2px 10px; font: inherit; font-size: 13px; font-variant-numeric: tabular-nums; color: var(--ink); }
 button.chip { cursor: pointer; }
@@ -211,3 +211,9 @@ button.chip:hover { border-color: var(--navy); }
 .pf.fail { background: var(--rose-soft); color: var(--rose); }
 .chip.warn { background: var(--honey-soft); border-color: var(--honey-soft); color: #8a6100; font-weight: 600; }
 .footnote { margin: 10px 0 0; font-size: 13px; color: var(--muted); }
+/* The grade column stands out: a light navy tint down the column, a navy heading */
+.roster th.grade-col, .roster td.grade-c { background: rgba(2, 39, 61, .06); }
+.roster tbody tr:hover td.grade-c { background: rgba(2, 39, 61, .09); }
+.roster th.grade-col { color: var(--navy); }
+.roster td.lastin { text-align: left; padding-left: 12px; }
+.lastin-t { display: block; margin-left: 15px; font-size: 12px; color: var(--muted); }

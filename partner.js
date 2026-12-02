@@ -218,6 +218,11 @@ const lvOf = s => ['Grade only', 'Grade + activity', 'Full progress'].indexOf(s.
 const dayWhen = iso => { if (!iso) return 'Never'; const w = when(iso); return /^(Today|Yesterday)/.test(w) ? w.split(' ')[0] : new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); };
 const COL_TIPS = {
   name: 'Click a name to see their Student Hub activity.',
+  lastin: 'Their last Student Hub sign-in. Green = within the last 7 days, yellow = not.',
+  week: 'How many times they signed in to the Student Hub in the last 7 days.',
+  all: 'How many times they’ve signed in to the Student Hub since the course started.',
+  total: 'Total time spent in the Student Hub.',
+  avg: 'The average length of one Student Hub visit.',
   grade: 'Course grade: coursework 70% + final exam 30%. * means coursework only, before the final exam. Passing is 80%.',
   paper: 'First class signatures / syllabus attestation, orientation roster signed, and the ride along agreement. Click a number to see which are done.',
   fgrade: 'Course grade with the final exam: coursework 70% + final exam 30%. * means the final exam isn’t in yet. Passing is 80%.',
@@ -248,10 +253,12 @@ function rosterTable(list) {
   const full = [['cpr', 'CPR<br>Card'], ['bg', 'Background<br>Check'], ['clin', 'Clinical<br>Clearance'], ['pc', 'Patient<br>Contacts'], ['assign', 'Assignments'], ['aw', '<span class="aw-h">Academy Week</span><br>Attestation']];
   // A heading's description: shows when you point at it, or click / tap it (S.tip; a click anywhere else closes it).
   const th = (k, label, cls = '') => COL_TIPS[k] ? `<th class="has-tip ${cls} ${S.tip === k ? 'open' : ''}" data-act="tip" data-k="${k}">${label}<span class="tip" role="tooltip">${COL_TIPS[k]}</span></th>` : `<th class="${cls}">${label}</th>`;
-  const head = `<tr><th class="n">#</th>${top >= 1 ? th('name', 'Student', 'name') : '<th class="name">Student</th>'}${th('grade', 'Course<br>Grade')}${top >= 2 ? th('paper', 'First Class<br>Paperwork') : ''}${top >= 2 ? full.map(([k, h]) => th(k, h)).join('') : ''}${top >= 1 ? th('last', 'Last<br>Active', 'last') : ''}</tr>`;
+  // Grade + activity (nobody at Full progress): the activity details get their own columns instead of Last Active + pop-up.
+  const actCols = top === 1 ? [['lastin', 'Last<br>Sign-in'], ['week', 'Sign-ins<br>This Week'], ['all', 'Sign-ins<br>in All'], ['total', 'Total<br>Time'], ['avg', 'Average<br>Visit']] : [];
+  const head = `<tr><th class="n">#</th>${top >= 2 ? th('name', 'Student', 'name') : '<th class="name">Student</th>'}${th('grade', 'Course<br>Grade', 'grade-col')}${top >= 2 ? th('paper', 'First Class<br>Paperwork') : ''}${top >= 2 ? full.map(([k, h]) => th(k, h)).join('') : ''}${actCols.map(([k, h]) => th(k, h)).join('')}${top >= 2 ? th('last', 'Last<br>Active', 'last') : ''}</tr>`;
   const row = (s, i) => {
     const g = s.grade, a = s.activity, p = s.progress, id = S.cohort + '|' + s.name;
-    const name = a ? `<button class="name-btn" data-act="pop" data-k="who" data-id="${esc(id)}" title="Student Hub activity">${esc(s.name)}</button>` : esc(s.name);
+    const name = a && top >= 2 ? `<button class="name-btn" data-act="pop" data-k="who" data-id="${esc(id)}" title="Student Hub activity">${esc(s.name)}</button>` : esc(s.name);
     const grade = gradeCell(g);
     let cells = '';
     if (top >= 2) {
@@ -265,12 +272,14 @@ function rosterTable(list) {
           <td>${p.attestation ? yes : no}</td>`;
       }
     }
-    const last = top >= 1 ? `<td class="last ${a ? 'tap' : ''}" ${a ? `data-act="pop" data-k="who" data-id="${esc(id)}" title="Student Hub activity"` : ''}>${a ? `<span class="dot ${a.flag === 'Active' ? 'on' : a.flag === 'Quiet' ? 'quiet' : ''}"></span>${esc(dayWhen(a.last))}` : ''}</td>` : '';
+    if (top === 1) cells = !a ? actCols.map(() => '<td></td>').join('')
+      : `<td class="lastin"><span class="dot ${a.flag === 'Active' ? 'on' : a.flag === 'Quiet' ? 'quiet' : ''}"></span>${esc(dayWhen(a.last))}${a.last ? `<span class="lastin-t">${esc(new Date(a.last).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }))}</span>` : ''}</td><td>${a.week}</td><td>${a.signIns}</td><td>${esc(mins(a.totalMin))}</td><td>${esc(mins(a.avgMin))}</td>`;
+    const last = top >= 2 ? `<td class="last ${a ? 'tap' : ''}" ${a ? `data-act="pop" data-k="who" data-id="${esc(id)}" title="Student Hub activity"` : ''}>${a ? `<span class="dot ${a.flag === 'Active' ? 'on' : a.flag === 'Quiet' ? 'quiet' : ''}"></span>${esc(dayWhen(a.last))}` : ''}</td>` : '';
     return `<tr><td class="n">${i + 1}</td><td class="name">${name}</td><td class="grade-c">${grade}</td>${cells}${last}</tr>`;
   };
   // Even columns (like the Admin Roster): # 3, Student 17, every other column 10 (of the full table). Fewer columns: the
   // table is just as much narrower, so each column keeps the same width.
-  const cw = colWidths(1 + (top >= 2 ? full.length + 1 : 0) + (top >= 1 ? 1 : 0), top >= 2);
+  const cw = colWidths(1 + (top >= 2 ? full.length + 2 : actCols.length), top >= 1);
   return `<div class="table-wrap on-wide"><table class="roster" style="width:${cw.width}">${cw.cols}<thead>${head}</thead><tbody>${list.map(row).join('')}</tbody></table></div>`;
 }
 // The Academy Week side (Full progress): final course grade, patient contacts, skills, psychomotor exam, last class
@@ -280,7 +289,7 @@ function awTable(list) {
   const th = (k, label, cls = '') => `<th class="has-tip ${cls} ${S.tip === k ? 'open' : ''}" data-act="tip" data-k="${k}">${label}<span class="tip" role="tooltip">${COL_TIPS[k]}</span></th>`;
   const cols = [['awpc', 'Patient<br>Contacts'], ['skills', 'Skills'], ['psych', 'Psychomotor<br>Exam'], ['lastpaper', 'Last Class<br>Paperwork'], ['dispo', 'Final<br>Disposition'], ['conduct', 'Conduct']];
   const cw = colWidths(1 + cols.length, true);
-  const head = `<tr><th class="n">#</th>${top >= 1 ? th('name', 'Student', 'name') : '<th class="name">Student</th>'}${th('fgrade', 'Final Course<br>Grade')}${cols.map(([k, h]) => th(k, h)).join('')}</tr>`;
+  const head = `<tr><th class="n">#</th>${top >= 1 ? th('name', 'Student', 'name') : '<th class="name">Student</th>'}${th('fgrade', 'Final Course<br>Grade', 'grade-col')}${cols.map(([k, h]) => th(k, h)).join('')}</tr>`;
   const mark = v => v === 'Pass' ? '<span class="pf pass">Pass</span>' : v === 'Fail' ? '<span class="pf fail">Fail</span>' : no;
   const row = (s, i) => {
     const a = s.activity, p = s.progress, w = s.aw, id = S.cohort + '|' + s.name;
