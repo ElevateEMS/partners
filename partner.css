@@ -199,3 +199,5 @@ button.chip:hover { border-color: var(--navy); }
 .out-head { all: unset; box-sizing: border-box; cursor: pointer; width: 100%; display: flex; justify-content: space-between; align-items: center; padding: 8px 0; font-size: 14px; font-weight: 600; color: var(--muted); }
 .out-head:hover { color: var(--navy); }
 .out-head .caret { font-size: 11px; margin-right: 4px; }
+.roster th + th, .roster td + td { border-left: 1px solid var(--line-soft); }
+.roster th.last, .roster td.last { border-left: 2px solid var(--line); }

@@ -174,7 +174,7 @@ function studentCard(s) {
         ${listOpen ? `<li class="assign-list"><ul>${p.assignments.map(x => `<li>${x.done ? yes : no} ${esc(x.label)}</li>`).join('')}</ul></li>` : ''}
         <li><span>Patient contacts</span><b>${bar(p.contacts, p.contactsGoal)}<span class="frac">${p.contacts} / ${p.contactsGoal}</span></b></li>
         ${line('Clinical clearance', p.clinical ? yes + ' Eligible' : no)}
-        ${line('CPR', p.cpr ? (/card/i.test(p.cpr) ? yes + ' ' : '') + esc(p.cpr) : no)}
+        ${line('CPR card', p.cpr ? (/card/i.test(p.cpr) ? yes + ' ' : '') + esc(p.cpr) : no)}
         ${line('Background check', p.background ? yes + ' Scheduled' : no)}
         ${line('Academy Week attestation', p.attestation ? yes + ' Done' : no)}
       </ul>`;
@@ -201,10 +201,10 @@ const COL_TIPS = {
 };
 function rosterTable(list) {
   const top = Math.max(...list.map(lvOf)), yes = '<span class="yes">✓</span>', no = '<span class="no">–</span>';
-  const full = [['cpr', 'CPR'], ['bg', 'Background<br>Check'], ['clin', 'Clinical<br>Clearance'], ['pc', 'Patient<br>Contacts'], ['assign', 'Assignments'], ['aw', '<span class="aw-h">Academy Week</span><br>Attestation']];
+  const full = [['cpr', 'CPR<br>Card'], ['bg', 'Background<br>Check'], ['clin', 'Clinical<br>Clearance'], ['pc', 'Patient<br>Contacts'], ['assign', 'Assignments'], ['aw', '<span class="aw-h">Academy Week</span><br>Attestation']];
   // A heading's description: shows when you point at it, or click / tap it (S.tip; a click anywhere else closes it).
   const th = (k, label, cls = '') => COL_TIPS[k] ? `<th class="has-tip ${cls} ${S.tip === k ? 'open' : ''}" data-act="tip" data-k="${k}">${label}<span class="tip" role="tooltip">${COL_TIPS[k]}</span></th>` : `<th class="${cls}">${label}</th>`;
-  const head = `<tr><th class="n">#</th>${top >= 1 ? th('name', 'Student', 'name') : '<th class="name">Student</th>'}${th('grade', 'Grade')}${top >= 2 ? full.map(([k, h]) => th(k, h)).join('') : ''}${top >= 1 ? th('last', 'Last<br>Active', 'last') : ''}</tr>`;
+  const head = `<tr><th class="n">#</th>${top >= 1 ? th('name', 'Student', 'name') : '<th class="name">Student</th>'}${th('grade', 'Course<br>Grade')}${top >= 2 ? full.map(([k, h]) => th(k, h)).join('') : ''}${top >= 1 ? th('last', 'Last<br>Active', 'last') : ''}</tr>`;
   const row = (s, i) => {
     const g = s.grade, a = s.activity, p = s.progress, id = S.cohort + '|' + s.name;
     const name = a ? `<button class="name-btn" data-act="pop" data-k="who" data-id="${esc(id)}" title="Student Hub activity">${esc(s.name)}</button>` : esc(s.name);
