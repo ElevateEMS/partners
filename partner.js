@@ -119,6 +119,14 @@ function homeView() {
   </main>${c && S.pop ? popView(c) : ''}`;
 }
 
+function sideOf(c) {
+  const saved = keep('partner-side-' + c.key);
+  if (saved === 'course' || saved === 'aw') return saved;
+  const st = (c.dates || {}).awStart;
+  if (!st) return 'course';
+  const d = new Date(st + 'T12:00'); d.setDate(d.getDate() - 30);
+  return todayIso() >= d.toISOString().slice(0, 10) ? 'aw' : 'course';
+}
 function cohortView(c) {
   const t = todayIso(), dt = c.dates || {};
   const rows = [['Orientation', dt.firstDay], ['Full CPR course', dt.cpr], ['Background check due', dt.backgroundDue],
@@ -130,13 +138,18 @@ function cohortView(c) {
   const q = S.search.trim().toLowerCase(), shown = q ? active.filter(s => s.name.toLowerCase().includes(q)) : active;
   const quiet = active.filter(s => s.activity && s.activity.flag === 'Quiet').length;
   const low = active.filter(s => s.grade && !s.grade.pass).length;
-  return `${dates}
+  // Course / Academy Week (Full progress only): starts on Academy Week a month before it; a tap is remembered here.
+  const full = active.some(s => lvOf(s) >= 2), aw = full && sideOf(c) === 'aw';
+  const flip = full ? `<div class="side-switch" role="group" aria-label="Course or Academy Week">${[['course', 'Course'], ['aw', 'Academy Week']].map(([k, l]) =>
+    `<button class="${sideOf(c) === k ? 'on' : ''}" data-act="side" data-k="${k}" aria-pressed="${sideOf(c) === k}">${l}</button>`).join('')}</div>` : '';
+  return `${dates}${flip}
     <section class="box">
       <div class="box-head"><h2>Students</h2><span class="muted small">${active.length} student${active.length === 1 ? '' : 's'} enrolled</span></div>
       ${quiet || low ? `<p class="summary">${[low ? `<span class="tag rose">${low} under ${80}%</span>` : '', quiet ? `<span class="tag honey">${quiet} quiet this week</span>` : ''].join(' ')}</p>` : ''}
       ${active.length > 6 ? `<label class="search">${ICON.search}<input id="search" type="search" placeholder="Find a student" value="${esc(S.search)}" autocomplete="off" aria-label="Find a student"></label>` : ''}
-      ${shown.length ? rosterTable(shown) : ''}
-      <div class="cards on-narrow">${shown.map(studentCard).join('') || '<p class="empty">Nobody matches.</p>'}</div>
+      ${shown.length ? (aw ? awTable(shown) : rosterTable(shown)) : ''}
+      <div class="cards on-narrow">${shown.map(aw ? awCard : studentCard).join('') || '<p class="empty">Nobody matches.</p>'}</div>
+      ${shown.some(s => s.grade && !s.grade.final) ? '<p class="footnote">* Coursework so far. The final exam isn’t in yet.</p>' : ''}
       ${out.length ? `<div class="out-fold"><button class="out-head" data-act="outFold" aria-expanded="${!!S.outOpen}"><span><span class="caret">${S.outOpen ? '▾' : '▸'}</span> Dropped &amp; withdrawn</span><span class="muted">${out.length}</span></button>
         ${S.outOpen ? `<ul class="out">${out.map(s => `<li><span>${esc(s.name)}</span><span class="tag">Dropped/Withdrawn</span></li>`).join('')}</ul>` : ''}</div>` : ''}
     </section>`;
@@ -145,11 +158,12 @@ function cohortView(c) {
 // A Full progress card is a short summary (name, grade, Active/Quiet, assignments · contacts · cleared) that opens with a
 // tap to everything: the activity numbers, both bars, the four checks. Grade only / Grade + activity cards are short
 // already and are always open.
+const gradeBox = (g, label = 'Course grade') => g ? `<div class="grade ${g.pass ? '' : 'low'}"><b>${pct(g.value)}${g.final ? '' : '*'}</b><span>${label}</span></div>`
+  : '<div class="grade none"><b>–</b><span>No grade yet</span></div>';
 const bar = (n, of) => `<span class="bar"><span style="width:${Math.min(100, of ? n / of * 100 : 0)}%"></span></span>`;
 function studentCard(s) {
   const g = s.grade, a = s.activity, p = s.progress, id = S.cohort + '|' + s.name, listOpen = !!S.open[id], open = !p || !!S.card[id];
-  const grade = g ? `<div class="grade ${g.pass ? '' : 'low'}"><b>${pct(g.value)}</b><span>${g.final ? 'Course grade' : 'Coursework so far'}</span></div>`
-    : '<div class="grade none"><b>–</b><span>No grade yet</span></div>';
+  const grade = gradeBox(g);
   const flag = a && a.flag ? `<span class="tag ${a.flag === 'Active' ? 'sage' : 'honey'}" title="${a.flag === 'Active' ? 'Signed in to the Student Hub in the last 7 days' : 'No Student Hub sign-in in the last 7 days'}">${a.flag}</span>` : '';
   const yes = '<span class="yes">✓</span>', no = '<span class="no">–</span>';
   if (p && !open) {
@@ -158,7 +172,7 @@ function studentCard(s) {
     return `<article class="stu tap-card" data-act="card" data-id="${esc(id)}" role="button" aria-expanded="false">
       <div class="stu-head"><h3>${esc(s.name)}</h3>${grade}</div>
       ${a ? `<div class="act">${flag}<span>Last sign-in <b>${esc(when(a.last))}</b></span></div>` : ''}
-      <div class="sum"><span>Assignments <b>${done}/${total}</b></span><span>Contacts <b>${p.contacts}/${p.contactsGoal}</b></span><span><b>${cleared} of 4</b> cleared</span><span class="caret">▸</span></div>
+      <div class="sum"><span>Paperwork <b>${p.paperwork.filter(x => x.done).length}/${p.paperwork.length}</b></span><span>Assignments <b>${done}/${total}</b></span><span>Contacts <b>${p.contacts}/${p.contactsGoal}</b></span><span><b>${cleared} of 4</b> cleared</span><span class="caret">▸</span></div>
     </article>`;
   }
   const act = a ? `<div class="act">${flag}
@@ -169,7 +183,10 @@ function studentCard(s) {
   if (p) {
     const done = p.assignments.filter(x => x.done).length, total = p.assignments.length;
     const line = (label, val) => `<li><span>${label}</span><b>${val}</b></li>`;
+    const paper = p.paperwork.filter(x => x.done).length, pOpen = !!S.open[id + '|paper'];
     prog = `<ul class="prog">
+        <li class="tap" data-act="assign" data-id="${esc(id + '|paper')}" role="button" aria-expanded="${pOpen}"><span>First class paperwork <span class="caret">${pOpen ? '▾' : '▸'}</span></span><b>${paper === p.paperwork.length ? yes + ' ' : ''}<span class="frac">${paper} / ${p.paperwork.length}</span></b></li>
+        ${pOpen ? `<li class="assign-list"><ul>${p.paperwork.map(x => `<li>${x.done ? yes : no} ${esc(x.label)}</li>`).join('')}</ul></li>` : ''}
         <li class="tap" data-act="assign" data-id="${esc(id)}" role="button" aria-expanded="${listOpen}"><span>Assignments <span class="caret">${listOpen ? '▾' : '▸'}</span></span><b>${bar(done, total)}<span class="frac">${done} / ${total}</span></b></li>
         ${listOpen ? `<li class="assign-list"><ul>${p.assignments.map(x => `<li>${x.done ? yes : no} ${esc(x.label)}</li>`).join('')}</ul></li>` : ''}
         <li><span>Patient contacts</span><b>${bar(p.contacts, p.contactsGoal)}<span class="frac">${p.contacts} / ${p.contactsGoal}</span></b></li>
@@ -190,7 +207,15 @@ const lvOf = s => ['Grade only', 'Grade + activity', 'Full progress'].indexOf(s.
 const dayWhen = iso => { if (!iso) return 'Never'; const w = when(iso); return /^(Today|Yesterday)/.test(w) ? w.split(' ')[0] : new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); };
 const COL_TIPS = {
   name: 'Click a name to see their Student Hub activity.',
-  grade: 'Course grade: coursework 70% + final exam 30%. “so far” means coursework only, before the final exam. Passing is 80%.',
+  grade: 'Course grade: coursework 70% + final exam 30%. * means coursework only, before the final exam. Passing is 80%.',
+  paper: 'First class signatures / syllabus attestation, orientation roster signed, and the ride along agreement. Click a number to see which are done.',
+  fgrade: 'Course grade with the final exam: coursework 70% + final exam 30%. * means the final exam isn’t in yet. Passing is 80%.',
+  awpc: 'Patient contacts: 10 are required per VAOEMS requirements. At least 5 must be real patient contacts; the rest can be simulated with staff at Academy Week.',
+  skills: '✓ = every Academy Week skill is signed off.',
+  psych: 'The psychomotor exam result: Pass or Fail.',
+  lastpaper: '✓ = their last class paperwork is signed.',
+  dispo: 'Pass once both their VAOEMS and NREMT dispositions say Pass. Fail if either one does.',
+  conduct: 'Academy Week conduct, like tardiness or leaving early. Click a number to see the type and date of each.',
   cpr: '✓ Card = their CPR card is uploaded. Otherwise, the date of the CPR class they signed up for (if applicable).',
   bg: '✓ = FieldPrint fingerprinting is scheduled. Due one month before Academy Week.',
   clin: 'Eligible = they’ve completed all the assignments and coursework required to begin patient contacts.',
@@ -199,22 +224,23 @@ const COL_TIPS = {
   aw: 'Confirms they’ve finished everything needed to attend Academy Week. Due the day before it starts.',
   last: 'Their last Student Hub sign-in. Green = within the last 7 days, yellow = not. Click to see their activity.',
 };
+const gradeCell = g => g ? `<b class="${g.pass ? '' : 'low'}">${esc(String(Math.round(g.value * 10) / 10))}${g.final ? '' : '*'}</b>` : '<span class="no">–</span>';
 function rosterTable(list) {
   const top = Math.max(...list.map(lvOf)), yes = '<span class="yes">✓</span>', no = '<span class="no">–</span>';
   const full = [['cpr', 'CPR<br>Card'], ['bg', 'Background<br>Check'], ['clin', 'Clinical<br>Clearance'], ['pc', 'Patient<br>Contacts'], ['assign', 'Assignments'], ['aw', '<span class="aw-h">Academy Week</span><br>Attestation']];
   // A heading's description: shows when you point at it, or click / tap it (S.tip; a click anywhere else closes it).
   const th = (k, label, cls = '') => COL_TIPS[k] ? `<th class="has-tip ${cls} ${S.tip === k ? 'open' : ''}" data-act="tip" data-k="${k}">${label}<span class="tip" role="tooltip">${COL_TIPS[k]}</span></th>` : `<th class="${cls}">${label}</th>`;
-  const head = `<tr><th class="n">#</th>${top >= 1 ? th('name', 'Student', 'name') : '<th class="name">Student</th>'}${th('grade', 'Course<br>Grade')}${top >= 2 ? full.map(([k, h]) => th(k, h)).join('') : ''}${top >= 1 ? th('last', 'Last<br>Active', 'last') : ''}</tr>`;
+  const head = `<tr><th class="n">#</th>${top >= 1 ? th('name', 'Student', 'name') : '<th class="name">Student</th>'}${th('grade', 'Course<br>Grade')}${top >= 2 ? th('paper', 'First Class<br>Paperwork') : ''}${top >= 2 ? full.map(([k, h]) => th(k, h)).join('') : ''}${top >= 1 ? th('last', 'Last<br>Active', 'last') : ''}</tr>`;
   const row = (s, i) => {
     const g = s.grade, a = s.activity, p = s.progress, id = S.cohort + '|' + s.name;
     const name = a ? `<button class="name-btn" data-act="pop" data-k="who" data-id="${esc(id)}" title="Student Hub activity">${esc(s.name)}</button>` : esc(s.name);
-    const grade = g ? `<b class="${g.pass ? '' : 'low'}">${esc(String(Math.round(g.value * 10) / 10))}</b>${g.final ? '' : '<span class="so-far">so far</span>'}` : no;
+    const grade = gradeCell(g);
     let cells = '';
     if (top >= 2) {
-      if (!p) cells = full.map(() => '<td></td>').join('');
+      if (!p) cells = '<td></td>' + full.map(() => '<td></td>').join('');
       else {
-        const done = p.assignments.filter(x => x.done).length;
-        cells = `<td>${/card/i.test(p.cpr || '') ? yes + ' Card' : p.cpr ? esc(p.cpr.replace(/^CPR c/, 'C').replace(/\/(20)?\d\d$/, '')) : no}</td>
+        const done = p.assignments.filter(x => x.done).length, paper = p.paperwork.filter(x => x.done).length;
+        cells = `<td><button class="chip ${paper === p.paperwork.length ? 'done' : ''}" data-act="pop" data-k="paper" data-id="${esc(id)}" title="Which ones are done">${paper} / ${p.paperwork.length}</button></td><td>${/card/i.test(p.cpr || '') ? yes + ' Card' : p.cpr ? esc(p.cpr.replace(/^CPR c/, 'C').replace(/\/(20)?\d\d$/, '')) : no}</td>
           <td>${p.background ? yes : no}</td><td>${p.clinical ? yes + ' Eligible' : no}</td>
           <td><span class="chip ${p.contacts >= p.contactsGoal ? 'done' : ''}">${p.contacts} / ${p.contactsGoal}</span></td>
           <td><button class="chip ${done === p.assignments.length ? 'done' : ''}" data-act="pop" data-k="assign" data-id="${esc(id)}" title="Which ones are done">${done} / ${p.assignments.length}</button></td>
@@ -226,10 +252,46 @@ function rosterTable(list) {
   };
   // Even columns (like the Admin Roster): # 3, Student 17, every other column 10 (of the full table). Fewer columns: the
   // table is just as much narrower, so each column keeps the same width.
-  const n = 1 + (top >= 2 ? full.length : 0) + (top >= 1 ? 1 : 0), W = 20 + 10 * n, pc = x => (x / W * 100).toFixed(3) + '%';
+  const n = 1 + (top >= 2 ? full.length + 1 : 0) + (top >= 1 ? 1 : 0), W = 20 + 10 * n, pc = x => (x / W * 100).toFixed(3) + '%';
   const cols = `<colgroup><col style="width:${pc(3)}"><col style="width:${pc(17)}">${('<col style="width:' + pc(10) + '">').repeat(n)}</colgroup>`;
-  return `<div class="table-wrap on-wide"><table class="roster" style="width:${W}%">${cols}<thead>${head}</thead><tbody>${list.map(row).join('')}</tbody></table></div>`;
+  return `<div class="table-wrap on-wide"><table class="roster" style="width:${Math.min(W, 100)}%">${cols}<thead>${head}</thead><tbody>${list.map(row).join('')}</tbody></table></div>`;
 }
+// The Academy Week side (Full progress): final course grade, patient contacts, skills, psychomotor exam, last class
+// paperwork, final disposition, Academy Week conduct, then Last Active. Same even columns and lines as the Course side.
+function awTable(list) {
+  const top = Math.max(...list.map(lvOf)), yes = '<span class="yes">✓</span>', no = '<span class="no">–</span>';
+  const th = (k, label, cls = '') => `<th class="has-tip ${cls} ${S.tip === k ? 'open' : ''}" data-act="tip" data-k="${k}">${label}<span class="tip" role="tooltip">${COL_TIPS[k]}</span></th>`;
+  const cols = [['awpc', 'Patient<br>Contacts'], ['skills', 'Skills'], ['psych', 'Psychomotor<br>Exam'], ['lastpaper', 'Last Class<br>Paperwork'], ['dispo', 'Final<br>Disposition'], ['conduct', 'Conduct']];
+  const n = 1 + cols.length + (top >= 1 ? 1 : 0), W = 20 + 10 * n, pc = x => (x / W * 100).toFixed(3) + '%';
+  const head = `<tr><th class="n">#</th>${top >= 1 ? th('name', 'Student', 'name') : '<th class="name">Student</th>'}${th('fgrade', 'Final Course<br>Grade')}${cols.map(([k, h]) => th(k, h)).join('')}${top >= 1 ? th('last', 'Last<br>Active', 'last') : ''}</tr>`;
+  const mark = v => v === 'Pass' ? '<span class="pf pass">Pass</span>' : v === 'Fail' ? '<span class="pf fail">Fail</span>' : no;
+  const row = (s, i) => {
+    const a = s.activity, p = s.progress, w = s.aw, id = S.cohort + '|' + s.name;
+    const name = a ? `<button class="name-btn" data-act="pop" data-k="who" data-id="${esc(id)}" title="Student Hub activity">${esc(s.name)}</button>` : esc(s.name);
+    const cells = !w ? cols.map(() => '<td></td>').join('') : `<td><span class="chip ${p.contacts >= p.contactsGoal ? 'done' : ''}">${p.contacts} / ${p.contactsGoal}</span></td>
+      <td>${w.skills ? yes : no}</td><td>${mark(w.psych)}</td><td>${w.lastPaper ? yes : no}</td><td>${mark(w.dispo)}</td>
+      <td>${w.conduct.length ? `<button class="chip warn" data-act="pop" data-k="conduct" data-id="${esc(id)}" title="Type and date of each">${w.conduct.length}</button>` : no}</td>`;
+    const last = top >= 1 ? `<td class="last ${a ? 'tap' : ''}" ${a ? `data-act="pop" data-k="who" data-id="${esc(id)}" title="Student Hub activity"` : ''}>${a ? `<span class="dot ${a.flag === 'Active' ? 'on' : a.flag === 'Quiet' ? 'quiet' : ''}"></span>${esc(dayWhen(a.last))}` : ''}</td>` : '';
+    return `<tr><td class="n">${i + 1}</td><td class="name">${name}</td><td class="grade-c">${gradeCell(s.grade)}</td>${cells}${last}</tr>`;
+  };
+  return `<div class="table-wrap on-wide"><table class="roster" style="width:${Math.min(W, 100)}%"><colgroup><col style="width:${pc(3)}"><col style="width:${pc(17)}">${('<col style="width:' + pc(10) + '">').repeat(n)}</colgroup><thead>${head}</thead><tbody>${list.map(row).join('')}</tbody></table></div>`;
+}
+// Phones, Academy Week side: one short card each (always open).
+function awCard(s) {
+  const a = s.activity, p = s.progress, w = s.aw, id = S.cohort + '|' + s.name, yes = '<span class="yes">✓</span>', no = '<span class="no">–</span>';
+  const mark = v => v ? `<span class="pf ${v === 'Pass' ? 'pass' : 'fail'}">${v}</span>` : no;
+  const line = (label, val) => `<li><span>${label}</span><b>${val}</b></li>`;
+  const flag = a && a.flag ? `<span class="tag ${a.flag === 'Active' ? 'sage' : 'honey'}">${a.flag}</span>` : '';
+  return `<article class="stu"><div class="stu-head"><h3>${esc(s.name)}</h3>${gradeBox(s.grade, 'Final course grade')}</div>
+    ${a ? `<div class="act">${flag}<span>Last sign-in <b>${esc(when(a.last))}</b></span></div>` : ''}
+    ${w ? `<ul class="prog">
+      <li><span>Patient contacts</span><b>${bar(p.contacts, p.contactsGoal)}<span class="frac">${p.contacts} / ${p.contactsGoal}</span></b></li>
+      ${line('Skills', w.skills ? yes + ' Signed off' : no)}${line('Psychomotor exam', mark(w.psych))}${line('Last class paperwork', w.lastPaper ? yes + ' Signed' : no)}
+      ${line('Final disposition', mark(w.dispo))}
+      <li ${w.conduct.length ? `class="tap" data-act="pop" data-k="conduct" data-id="${esc(id)}" role="button"` : ''}><span>Conduct${w.conduct.length ? ' <span class="caret">▸</span>' : ''}</span><b>${w.conduct.length ? `<span class="chip warn">${w.conduct.length}</span>` : no}</b></li>
+    </ul>` : ''}</article>`;
+}
+
 // The pop-up from the table: their activity (who) or their assignments (assign). S.pop = { k, id }.
 function popView(c) {
   const s = c.students.find(x => S.cohort + '|' + x.name === S.pop.id);
@@ -240,11 +302,15 @@ function popView(c) {
     const line = (l, v) => `<li><span>${l}</span><b>${v}</b></li>`;
     body = `${a.flag ? `<p><span class="tag ${a.flag === 'Active' ? 'sage' : 'honey'}">${a.flag}</span> <span class="muted small">${a.flag === 'Active' ? 'Signed in within the last 7 days' : 'No sign-in in the last 7 days'}</span></p>` : ''}
       <ul class="prog">${line('Last sign-in', esc(when(a.last)))}${line('Sign-ins this week', a.week)}${line('Sign-ins in all', a.signIns)}${line('Total time', esc(mins(a.totalMin)))}${line('Average visit', esc(mins(a.avgMin)))}</ul>`;
+  } else if (S.pop.k === 'paper' && p) {
+    body = `<ul class="pop-list">${p.paperwork.map(x => `<li>${x.done ? yes : no} ${esc(x.label)}</li>`).join('')}</ul>`;
+  } else if (S.pop.k === 'conduct' && s.aw) {
+    body = `<ul class="pop-list">${s.aw.conduct.map(x => `<li><b>${esc(x.type)}</b> <span class="muted">· ${esc(longDay(x.date))}</span></li>`).join('') || '<li class="muted">Nothing during Academy Week.</li>'}</ul>`;
   } else if (S.pop.k === 'assign' && p) {
     body = `<ul class="pop-list">${p.assignments.map(x => `<li>${x.done ? yes : no} ${esc(x.label)}</li>`).join('')}</ul>`;
   } else return '';
   return `<div class="overlay" data-act="popClose"><div class="pop" role="dialog" aria-label="${esc(s.name)}" data-stop>
-    <div class="pop-head"><div><h2>${esc(s.name)}</h2><p class="muted small">${S.pop.k === 'who' ? 'Student Hub activity' : 'Assignments'}</p></div><button class="x" data-act="popClose" aria-label="Close">×</button></div>
+    <div class="pop-head"><div><h2>${esc(s.name)}</h2><p class="muted small">${{ who: 'Student Hub activity', assign: 'Assignments', paper: 'First class paperwork', conduct: 'Academy Week conduct' }[S.pop.k]}</p></div><button class="x" data-act="popClose" aria-label="Close">×</button></div>
     ${body}</div></div>`;
 }
 
@@ -288,6 +354,7 @@ document.addEventListener('click', async e => {
   if (a === 'signout') { signOut(); render(); }
   if (a === 'cohort') { S.pop = null; S.cohort = el.dataset.k; keep('partner-cohort', S.cohort); S.search = ''; render(); scrollTo(0, 0); }
   if (a === 'assign') { S.open[el.dataset.id] = !S.open[el.dataset.id]; render(); }
+  if (a === 'side') { keep('partner-side-' + S.cohort, el.dataset.k); S.pop = null; S.tip = null; render(); }
   if (a === 'outFold') { S.outOpen = !S.outOpen; render(); }
   if (a === 'card') { S.card[el.dataset.id] = !S.card[el.dataset.id]; render(); }
   if (a === 'tip') { S.tip = S.tip === el.dataset.k ? null : el.dataset.k; render(); return; }
@@ -312,9 +379,11 @@ function sampleCall(action, p) {
     const now = Date.now(), ago = h => new Date(now - h * 36e5).toISOString(), add = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
     const A = ['First Class Paperwork', 'Orientation Roster', 'CPR Card', 'Fingerprinting', 'Ride Along Agreement', 'Vital Signs Practice', 'Ride Along Readiness', 'Ride Along Paperwork & Patient Contacts', 'Academy Week Attestation', 'Test Prep Practice Quiz'];
     const stu = (name, grade, last, week, total, n, extra = {}) => ({ name, status: 'Active', level: 'Full progress',
-      grade: grade == null ? null : { value: grade, final: false, pass: grade >= 80 },
+      grade: grade == null ? null : { value: grade, final: n > 8, pass: grade >= 80 },
       activity: { last: last == null ? '' : ago(last), week, signIns: week + 9, totalMin: total, avgMin: Math.round(total / (week + 9)), flag: last != null && last < 168 ? 'Active' : 'Quiet' },
-      progress: { assignments: A.map((label, i) => ({ label, done: i < n })), contacts: Math.min(12, n + 2), contactsGoal: 10, clinical: n > 6, cpr: n > 2 ? 'Card uploaded' : 'CPR class 1/9/2027', background: n > 3, attestation: n > 8 }, ...extra });
+      aw: { skills: n > 7, psych: n > 8 ? 'Pass' : n === 7 ? 'Fail' : '', lastPaper: n > 8, dispo: n > 9 ? 'Pass' : '', conduct: n === 5 ? [{ type: 'Tardy', date: add(1) }, { type: 'Left early', date: add(2) }] : n === 8 ? [{ type: 'Tardy', date: add(0) }] : [] },
+      progress: { paperwork: ['First class signatures / syllabus attestation', 'Orientation roster signed', 'Ride along agreement'].map((label, i) => ({ label, done: n > i * 2 })),
+        assignments: A.map((label, i) => ({ label, done: i < n })), contacts: Math.min(12, n + 2), contactsGoal: 10, clinical: n > 6, cpr: n > 2 ? 'Card uploaded' : 'CPR class 1/9/2027', background: n > 3, attestation: n > 8 }, ...extra });
     return wait({ partners: ['Henrico Hatzalah'], email: p.email || 'avi@example.org', at: new Date().toISOString(), cohorts: [
       { key: 'Fall 2026', whole: true, dates: { firstDay: add(-110), cpr: add(-70), backgroundDue: add(-30), attestDue: add(-1), awStart: add(0), awEnd: add(4) }, students: [
         stu('Alvarez, Marco', 91.5, 3, 5, 1240, 10), stu('Bennett, Kayla', 86, 30, 3, 860, 8), stu('Chen, Olivia', 76, 220, 0, 410, 5),

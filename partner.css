@@ -153,7 +153,7 @@ article.tap-card:hover { border-color: var(--taupe); }
 }
 .table-wrap { margin: 0 -4px; }
 .roster { border-collapse: collapse; font-size: 14px; table-layout: fixed; }
-.roster th { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; line-height: 1.25; padding: 8px 8px; text-align: center; vertical-align: bottom; border-bottom: 1px solid var(--line); background: var(--blush-soft); }
+.roster th { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; line-height: 1.25; padding: 8px 4px; text-align: center; vertical-align: bottom; border-bottom: 1px solid var(--line); background: var(--blush-soft); }
 .roster td { padding: 9px 8px; text-align: center; border-bottom: 1px solid var(--line-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .roster tbody tr:hover td { background: #fafbfc; }
 .roster .n { color: var(--muted); padding-left: 4px; padding-right: 4px; }
@@ -163,7 +163,6 @@ article.tap-card:hover { border-color: var(--taupe); }
 .roster td.name { font-weight: 600; }
 .grade-c b { font-size: 15px; color: var(--navy); }
 .grade-c b.low { color: var(--rose); }
-.so-far { display: block; font-size: 11px; color: var(--muted); }
 .chip { display: inline-block; border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 2px 10px; font: inherit; font-size: 13px; font-variant-numeric: tabular-nums; color: var(--ink); }
 button.chip { cursor: pointer; }
 button.chip:hover { border-color: var(--navy); }
@@ -201,3 +200,14 @@ button.chip:hover { border-color: var(--navy); }
 .out-head .caret { font-size: 11px; margin-right: 4px; }
 .roster th + th, .roster td + td { border-left: 1px solid var(--line-soft); }
 .roster th.last, .roster td.last { border-left: 2px solid var(--line); }
+/* Course / Academy Week switch, Pass / Fail marks, the * footnote */
+.side-switch { display: flex; justify-content: center; margin: 0 auto; }
+.side-switch button { border: 1px solid var(--line); background: #fff; padding: 8px 22px; font-size: 14px; font-weight: 500; color: var(--muted); cursor: pointer; margin-left: -1px; }
+.side-switch button:first-child { border-radius: 999px 0 0 999px; margin-left: 0; }
+.side-switch button:last-child { border-radius: 0 999px 999px 0; }
+.side-switch button.on { background: var(--navy); border-color: var(--navy); color: #fff; }
+.pf { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 4px; }
+.pf.pass { background: var(--sage-soft); color: var(--sage); }
+.pf.fail { background: var(--rose-soft); color: var(--rose); }
+.chip.warn { background: var(--honey-soft); border-color: var(--honey-soft); color: #8a6100; font-weight: 600; }
+.footnote { margin: 10px 0 0; font-size: 13px; color: var(--muted); }
