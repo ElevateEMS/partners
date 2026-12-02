@@ -309,7 +309,7 @@ const COL_TIPS = {
   total: 'Total time spent in the Student Hub.',
   avg: 'The average length of one Student Hub visit.',
   grade: 'Course grade: coursework 70% + final exam 30%. * means coursework only, before the final exam. Passing is 80%.',
-  paper: 'First class signatures / syllabus attestation, orientation roster signed, and the ride along agreement. Click a number to see which are done.',
+  paper: 'First class signatures / syllabus attestation, orientation roster signed, and the clinical agreement. Click a number to see which are done.',
   fgrade: 'Course grade with the final exam: coursework 70% + final exam 30%. * means the final exam isn’t in yet. Passing is 80%.',
   awpc: 'Patient contacts: 10 are required per VAOEMS requirements. At least 5 must be real patient contacts; the rest can be simulated with staff at Academy Week.',
   skills: '✓ = every Academy Week skill is signed off.',
@@ -319,8 +319,8 @@ const COL_TIPS = {
   conduct: 'Academy Week conduct, like tardiness or leaving early. Click a number to see the type and date of each.',
   cpr: '✓ Card = their CPR card is uploaded. Otherwise, the date of the CPR class they signed up for (if applicable).',
   bg: '✓ = FieldPrint fingerprinting is scheduled. Due one month before Academy Week.',
-  clin: 'Cleared = their CPR card, background check, Ride Along Agreement, Vital Signs Practice, review session assessment (classes from Spring 2027 on) and Ride Along Readiness attestation are all done, so they can begin ride-alongs and patient contacts.',
-  pc: 'Patient contacts from ride-alongs. 10 are required per VAOEMS requirements, and at least 5 must be real patient contacts to attend Academy Week. The rest can be simulated with staff at Academy Week.',
+  clin: 'Cleared = their CPR card, background check, Clinical Agreement, Vital Signs Practice, review session assessment (classes from Spring 2027 on) and Clinical Readiness attestation are all done, so they can begin clinical shifts and patient contacts.',
+  pc: 'Patient contacts from clinical shifts. 10 are required per VAOEMS requirements, and at least 5 must be real patient contacts to attend Academy Week. The rest can be simulated with staff at Academy Week.',
   assign: 'Student Hub assignments done, out of 10. Click a number to see which ones.',
   aw: 'Confirms they’ve finished everything needed to attend Academy Week. Due the day before it starts.',
   last: 'Their last Student Hub sign-in. Green = within the last 7 days, yellow = not. Click to see their activity.',
@@ -537,12 +537,12 @@ function sampleCall(action, p) {
   }
   if (action === 'data') {
     const now = Date.now(), ago = h => new Date(now - h * 36e5).toISOString(), add = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
-    const A = ['First Class Paperwork', 'Orientation Roster', 'CPR Card', 'Fingerprinting', 'Ride Along Agreement', 'Vital Signs Practice', 'Ride Along Readiness', 'Ride Along Paperwork & Patient Contacts', 'Academy Week Attestation', 'Test Prep Practice Quiz'];
+    const A = ['First Class Paperwork', 'Orientation Roster', 'CPR Card', 'Fingerprinting', 'Clinical Agreement', 'Vital Signs Practice', 'Clinical Readiness', 'Clinical Paperwork & Patient Contacts', 'Academy Week Attestation', 'Test Prep Practice Quiz'];
     const stu = (name, grade, last, week, total, n, extra = {}) => ({ name, status: 'Active', level: 'Full progress',
       grade: grade == null ? null : { value: grade, final: n > 8, pass: grade >= 80 },
       activity: { last: last == null ? '' : ago(last), week, signIns: week + 9, totalMin: total, avgMin: Math.round(total / (week + 9)), flag: last != null && last < 168 ? 'Active' : 'Quiet' },
       aw: { skills: n > 7, psych: n > 8 ? 'Pass' : n === 7 ? 'Fail' : '', lastPaper: n > 8, dispo: n > 9 ? 'Pass' : '', conduct: n === 5 ? [{ type: 'Tardy', date: add(1) }, { type: 'Left early', date: add(2) }] : n === 8 ? [{ type: 'Tardy', date: add(0) }] : [] },
-      progress: { paperwork: ['First class signatures / syllabus attestation', 'Orientation roster signed', 'Ride along agreement'].map((label, i) => ({ label, done: n > i * 2 })),
+      progress: { paperwork: ['First class signatures / syllabus attestation', 'Orientation roster signed', 'Clinical agreement'].map((label, i) => ({ label, done: n > i * 2 })),
         assignments: A.map((label, i) => ({ label, done: i < n })), contacts: Math.min(12, n + 2), contactsGoal: 10, clinical: n > 6, cpr: n > 2 ? 'Card uploaded' : 'CPR class 1/9/2027', background: n > 3, attestation: n > 8 }, ...extra });
     const admin = /^(gbrown|nbrown)@elevateemsacademy\.com$/i.test(S.email || '') ? { as: p.as || 'p-1', partners: [{ id: 'p-1', org: 'Henrico Hatzalah', active: true }, { id: 'p-2', org: 'Orange County Fire & EMS', active: true }, { id: 'p-3', org: 'Surry County', active: false }] } : null;
     if (admin && admin.as !== 'p-1') return wait({ partners: [admin.partners.find(x => x.id === admin.as).org], email: S.email, at: new Date().toISOString(), cohorts: [], admin });
