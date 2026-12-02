@@ -240,3 +240,8 @@ button.ct-name:hover { background: var(--blush-soft); }
 .revs li.past { color: var(--taupe); }
 .revs li.next { font-weight: 700; color: var(--navy); }
 .revs li.next::after { content: "Next"; margin-left: 6px; font-size: 10px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; padding: 1px 5px; border-radius: 4px; background: var(--navy); color: #fff; }
+/* Bigger cohort name: 24px on computers, 22px on phones */
+.ct-name { font-size: 24px; }
+.ct-name .caret { font-size: 14px; }
+.ct-info svg { width: 23px; height: 23px; }
+@media (max-width: 760px) { .ct-name { font-size: 22px; } }
