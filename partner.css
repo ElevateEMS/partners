@@ -151,12 +151,12 @@ article.tap-card:hover { border-color: var(--taupe); }
   .on-wide { display: block; }
   .on-narrow { display: none; }
 }
-.table-wrap { overflow-x: auto; margin: 0 -4px; }
-.roster { width: 100%; border-collapse: collapse; font-size: 14px; }
+.table-wrap { margin: 0 -4px; }
+.roster { border-collapse: collapse; font-size: 14px; table-layout: fixed; }
 .roster th { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; line-height: 1.25; padding: 8px 8px; text-align: center; vertical-align: bottom; border-bottom: 1px solid var(--line); background: var(--blush-soft); }
-.roster td { padding: 9px 8px; text-align: center; border-bottom: 1px solid var(--line-soft); white-space: nowrap; }
+.roster td { padding: 9px 8px; text-align: center; border-bottom: 1px solid var(--line-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .roster tbody tr:hover td { background: #fafbfc; }
-.roster .n { width: 32px; color: var(--muted); }
+.roster .n { color: var(--muted); }
 .roster .name { text-align: left; }
 .name-btn { all: unset; cursor: pointer; font-weight: 600; color: var(--navy); }
 .name-btn:hover { text-decoration: underline; text-underline-offset: 3px; }
@@ -182,3 +182,15 @@ button.chip:hover { border-color: var(--navy); }
 .pop .prog { border-top: 0; margin-top: 4px; }
 .pop-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; font-size: 15px; }
 .frac { display: inline-block; min-width: 3.6em; text-align: right; font-variant-numeric: tabular-nums; }
+.roster td.last.tap { cursor: pointer; }
+.roster tbody tr:hover td.last.tap:hover { background: #e8ebef; }
+/* Column headings: a description bubble on hover or click */
+.roster th.has-tip { cursor: pointer; position: relative; }
+.roster th.has-tip:hover { color: var(--navy); }
+.roster th .tip { display: none; position: absolute; top: calc(100% + 6px); left: 50%; transform: translateX(-50%); z-index: 10; width: 240px;
+  background: var(--navy); color: #fff; text-transform: none; letter-spacing: 0; font-size: 13px; font-weight: 400; line-height: 1.4; text-align: left;
+  padding: 9px 12px; border-radius: 8px; box-shadow: 0 8px 24px rgba(0, 0, 0, .2); white-space: normal; }
+.roster th.name .tip { left: 0; transform: none; }
+.roster th.last .tip { left: auto; right: 0; transform: none; }
+.roster th.has-tip:hover .tip, .roster th.has-tip.open .tip { display: block; }
+.aw-h { white-space: nowrap; font-size: 11px; letter-spacing: .01em; }

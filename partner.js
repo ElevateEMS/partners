@@ -30,7 +30,7 @@ const readJson = k => { try { return JSON.parse(keep(k) || 'null'); } catch { re
 const S = {
   session: keep('partner-session'), data: readJson('partner-data'), // (the last copy shows at once; a fresh one follows)
   step: 'email', email: keep('partner-email') || '', // email | code
-  cohort: keep('partner-cohort') || '', open: {}, card: {}, pop: null, search: '',
+  cohort: keep('partner-cohort') || '', open: {}, card: {}, pop: null, tip: null, search: '',
   busy: false, loading: false, err: '', note: '', menu: false, at: 0,
 };
 
@@ -187,10 +187,23 @@ function studentCard(s) {
 // The name opens their Student Hub activity; "n / 10" under Assignments opens which ones are done. Phones: the cards.
 const lvOf = s => ['Grade only', 'Grade + activity', 'Full progress'].indexOf(s.level);
 const dayWhen = iso => { if (!iso) return 'Never'; const w = when(iso); return /^(Today|Yesterday)/.test(w) ? w.split(' ')[0] : new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); };
+const COL_TIPS = {
+  name: 'Click a name to see their Student Hub activity.',
+  grade: 'Course grade: coursework 70% + final exam 30%. “so far” means coursework only, before the final exam. Passing is 80%.',
+  cpr: '✓ Card = their CPR card is uploaded. Otherwise, the date of the CPR class they signed up for (if applicable).',
+  bg: '✓ = FieldPrint fingerprinting is scheduled. Due one month before Academy Week.',
+  clin: 'Eligible = they’ve completed all the assignments and coursework required to begin patient contacts.',
+  pc: 'Patient contacts from ride-alongs. 10 are required per VAOEMS requirements, and at least 5 must be real patient contacts to attend Academy Week. The rest can be simulated with staff at Academy Week.',
+  assign: 'Student Hub assignments done, out of 10. Click a number to see which ones.',
+  aw: 'Confirms they’ve finished everything needed to attend Academy Week. Due the day before it starts.',
+  last: 'Their last Student Hub sign-in. Green = within the last 7 days, yellow = not. Click to see their activity.',
+};
 function rosterTable(list) {
   const top = Math.max(...list.map(lvOf)), yes = '<span class="yes">✓</span>', no = '<span class="no">–</span>';
-  const full = [['CPR', 'CPR'], ['Background<br>Check', 'Background check'], ['Clinical<br>Clearance', 'Clinical clearance'], ['Patient<br>Contacts', 'Patient contacts'], ['Assignments', 'Assignments'], ['AW<br>Attestation', 'Academy Week attestation']];
-  const head = `<tr><th class="n">#</th><th class="name">Student</th><th>Grade</th>${top >= 2 ? full.map(([h, t]) => `<th title="${t}">${h}</th>`).join('') : ''}${top >= 1 ? '<th class="last" title="Last Student Hub sign-in · green = in the last 7 days, yellow = not">Last<br>Active</th>' : ''}</tr>`;
+  const full = [['cpr', 'CPR'], ['bg', 'Background<br>Check'], ['clin', 'Clinical<br>Clearance'], ['pc', 'Patient<br>Contacts'], ['assign', 'Assignments'], ['aw', '<span class="aw-h">Academy Week</span><br>Attestation']];
+  // A heading's description: shows when you point at it, or click / tap it (S.tip; a click anywhere else closes it).
+  const th = (k, label, cls = '') => COL_TIPS[k] ? `<th class="has-tip ${cls} ${S.tip === k ? 'open' : ''}" data-act="tip" data-k="${k}">${label}<span class="tip" role="tooltip">${COL_TIPS[k]}</span></th>` : `<th class="${cls}">${label}</th>`;
+  const head = `<tr><th class="n">#</th>${top >= 1 ? th('name', 'Student', 'name') : '<th class="name">Student</th>'}${th('grade', 'Grade')}${top >= 2 ? full.map(([k, h]) => th(k, h)).join('') : ''}${top >= 1 ? th('last', 'Last<br>Active', 'last') : ''}</tr>`;
   const row = (s, i) => {
     const g = s.grade, a = s.activity, p = s.progress, id = S.cohort + '|' + s.name;
     const name = a ? `<button class="name-btn" data-act="pop" data-k="who" data-id="${esc(id)}" title="Student Hub activity">${esc(s.name)}</button>` : esc(s.name);
@@ -207,10 +220,14 @@ function rosterTable(list) {
           <td>${p.attestation ? yes : no}</td>`;
       }
     }
-    const last = top >= 1 ? `<td class="last">${a ? `<span class="dot ${a.flag === 'Active' ? 'on' : a.flag === 'Quiet' ? 'quiet' : ''}"></span>${esc(dayWhen(a.last))}` : ''}</td>` : '';
+    const last = top >= 1 ? `<td class="last ${a ? 'tap' : ''}" ${a ? `data-act="pop" data-k="who" data-id="${esc(id)}" title="Student Hub activity"` : ''}>${a ? `<span class="dot ${a.flag === 'Active' ? 'on' : a.flag === 'Quiet' ? 'quiet' : ''}"></span>${esc(dayWhen(a.last))}` : ''}</td>` : '';
     return `<tr><td class="n">${i + 1}</td><td class="name">${name}</td><td class="grade-c">${grade}</td>${cells}${last}</tr>`;
   };
-  return `<div class="table-wrap on-wide"><table class="roster"><thead>${head}</thead><tbody>${list.map(row).join('')}</tbody></table></div>`;
+  // Even columns (like the Admin Roster): # 3, Student 17, every other column 10 (of the full table). Fewer columns: the
+  // table is just as much narrower, so each column keeps the same width.
+  const n = 1 + (top >= 2 ? full.length : 0) + (top >= 1 ? 1 : 0), W = 20 + 10 * n, pc = x => (x / W * 100).toFixed(3) + '%';
+  const cols = `<colgroup><col style="width:${pc(3)}"><col style="width:${pc(17)}">${('<col style="width:' + pc(10) + '">').repeat(n)}</colgroup>`;
+  return `<div class="table-wrap on-wide"><table class="roster" style="width:${W}%">${cols}<thead>${head}</thead><tbody>${list.map(row).join('')}</tbody></table></div>`;
 }
 // The pop-up from the table: their activity (who) or their assignments (assign). S.pop = { k, id }.
 function popView(c) {
@@ -256,6 +273,7 @@ document.addEventListener('submit', async e => {
 document.addEventListener('click', async e => {
   const el = e.target.closest('[data-act]');
   if (S.menu && !(el && el.dataset.act === 'menu') && !e.target.closest('.menu-pop')) { S.menu = false; render(); }
+  if (S.tip && !(el && el.dataset.act === 'tip')) { S.tip = null; render(); }
   if (!el) return;
   const a = el.dataset.act;
   if (a === 'resend') {
@@ -270,6 +288,7 @@ document.addEventListener('click', async e => {
   if (a === 'cohort') { S.pop = null; S.cohort = el.dataset.k; keep('partner-cohort', S.cohort); S.search = ''; render(); scrollTo(0, 0); }
   if (a === 'assign') { S.open[el.dataset.id] = !S.open[el.dataset.id]; render(); }
   if (a === 'card') { S.card[el.dataset.id] = !S.card[el.dataset.id]; render(); }
+  if (a === 'tip') { S.tip = S.tip === el.dataset.k ? null : el.dataset.k; render(); return; }
   if (a === 'pop') { S.pop = { k: el.dataset.k, id: el.dataset.id }; S.menu = false; render(); }
   if (a === 'popClose' && !(e.target.closest('[data-stop]') && !e.target.closest('.x'))) { S.pop = null; render(); }
 });
