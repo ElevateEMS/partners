@@ -160,7 +160,7 @@ function cohortView(c) {
       ${active.length > 6 ? `<label class="search">${ICON.search}<input id="search" type="search" placeholder="Find a student" value="${esc(S.search)}" autocomplete="off" aria-label="Find a student"></label>` : ''}
       ${shown.length ? (aw ? awTable(shown) : rosterTable(shown)) : ''}
       <div class="cards on-narrow">${shown.map(aw ? awCard : studentCard).join('') || '<p class="empty">Nobody matches.</p>'}</div>
-      ${shown.some(s => s.grade && !s.grade.final) ? '<p class="footnote">* Coursework so far. The final exam isn’t in yet.</p>' : ''}
+      ${shown.some(s => s.grade && !s.grade.final) ? '<p class="footnote on-narrow">* Coursework so far. The final exam isn’t in yet.</p>' : ''}
       ${out.length ? `<div class="out-fold"><button class="out-head" data-act="outFold" aria-expanded="${!!S.outOpen}"><span><span class="caret">${S.outOpen ? '▾' : '▸'}</span> Dropped &amp; withdrawn</span><span class="muted">${out.length}</span></button>
         ${S.outOpen ? `<ul class="out">${out.map(s => `<li><span>${esc(s.name)}</span><span class="tag">Dropped/Withdrawn</span></li>`).join('')}</ul>` : ''}</div>` : ''}
     </section>`;
