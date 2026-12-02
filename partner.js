@@ -1,0 +1,238 @@
+/* Elevate EMS Partner Progress (partners.elevateemsacademy.com).
+   Agencies and departments that sponsor students sign in with their email + a 6-digit code emailed to them, then see
+   the students Elevate EMS shared with them: each shared cohort's key dates, and one card per student at the level
+   shared (Grade only · Grade + activity · Full progress). Everything comes from the "Elevate EMS Partner Portal" Apps
+   Script (PARTNER_SCRIPT_URL in config.js); this page keeps only the sign-in (localStorage 'partner-session') and the
+   last copy of what it showed (shown at once next time, then refreshed).
+   While config.js still says PASTE, it runs on pretend students (sample mode): any email, any 6 digits. */
+
+const SAMPLE = /PASTE/.test(PARTNER_SCRIPT_URL);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const keep = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch { return null; } };
+const todayIso = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const longDay = iso => new Date(iso + 'T12:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+const shortDay = iso => new Date(iso + 'T12:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+const pct = n => (Math.round(n * 10) / 10) + '%';
+// "4 h 12 min" / "38 min"
+const mins = n => n == null ? '–' : n >= 60 ? Math.floor(n / 60) + ' h' + (n % 60 ? ' ' + (n % 60) + ' min' : '') : n + ' min';
+// "Today 3:04 PM" / "Yesterday" / "Mon, Nov 30"
+function when(iso) {
+  if (!iso) return 'Never';
+  const d = new Date(iso), day = todayIso(), y = new Date(); y.setDate(y.getDate() - 1);
+  const ds = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const t = d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  if (ds === day) return 'Today ' + t;
+  if (y.toDateString() === d.toDateString()) return 'Yesterday ' + t;
+  return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+}
+const readJson = k => { try { return JSON.parse(keep(k) || 'null'); } catch { return null; } };
+
+const S = {
+  session: keep('partner-session'), data: readJson('partner-data'), // (the last copy shows at once; a fresh one follows)
+  step: 'email', email: keep('partner-email') || '', // email | code
+  cohort: keep('partner-cohort') || '', open: {}, search: '',
+  busy: false, loading: false, err: '', note: '', menu: false, at: 0,
+};
+
+async function call(action, params = {}) {
+  if (SAMPLE) return sampleCall(action, params);
+  let res;
+  try { res = await fetch(PARTNER_SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action, session: S.session, ...params }) }); }
+  catch { throw new Error('No internet connection. Try again in a minute.'); }
+  const out = await res.json();
+  if (!out.ok) {
+    if (out.signIn) signOut();
+    throw new Error(out.error || 'Something went wrong.');
+  }
+  return out;
+}
+function signOut() {
+  S.session = null; S.data = null; S.menu = false; S.step = 'email';
+  keep('partner-session', null); keep('partner-data', null); keep('partner-cohort', null);
+}
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 3200);
+}
+
+async function load() {
+  if (!S.session || S.loading) return;
+  S.loading = true; render();
+  try {
+    const d = await call('data');
+    S.data = { partners: d.partners, email: d.email, cohorts: d.cohorts, at: d.at };
+    keep('partner-data', JSON.stringify(S.data)); S.at = Date.now();
+  } catch (e) { if (S.session) toast(e.message); }
+  S.loading = false; render();
+}
+
+/* ---------- Screens ---------- */
+function render() {
+  const app = document.getElementById('app');
+  const focus = document.activeElement && document.activeElement.id, val = focus && document.activeElement.value;
+  app.innerHTML = S.session ? (S.data ? homeView() : '<p class="loading">Loading your students…</p>') : signInView();
+  if (focus) { const el = document.getElementById(focus); if (el) { el.focus(); if (val != null && el.value !== val) el.value = val; } }
+}
+function card(inner) {
+  return `<div class="signin"><div class="signin-card"><img class="signin-logo" src="logo.png" alt="Elevate EMS">${inner}</div></div>`;
+}
+const errLine = () => S.err ? `<p class="err">${esc(S.err)}</p>` : '';
+const noteLine = () => S.note ? `<p class="note">${esc(S.note)}</p>` : '';
+
+function signInView() {
+  if (S.step === 'code') return card(`<h1>Check your email</h1>
+    <p class="muted">We sent a 6-digit code to <b>${esc(S.email)}</b>.</p>
+    <form data-form="code">
+      <label class="field">Code<input id="code" name="code" class="code-in" inputmode="numeric" autocomplete="one-time-code" maxlength="7" pattern="[0-9 ]*" required></label>
+      ${errLine()}${noteLine()}<button class="btn primary wide" ${S.busy ? 'disabled' : ''}>${S.busy ? 'Checking…' : 'Sign in'}</button></form>
+    <p class="links"><button class="link" data-act="resend" ${S.busy ? 'disabled' : ''}>Send a new code</button><button class="link" data-act="other">Use a different email</button></p>`);
+  return card(`<h1>Partner Progress</h1>
+    <p class="muted">Sign in to see how your EMT students are doing.</p>
+    <form data-form="email">
+      <label class="field">Your work email<input id="email" name="email" type="email" autocomplete="email" value="${esc(S.email)}" required></label>
+      ${errLine()}${noteLine()}<button class="btn primary wide" ${S.busy ? 'disabled' : ''}>${S.busy ? 'Sending…' : 'Email me a code'}</button></form>
+    <p class="muted small">Only emails Elevate EMS has added for your organization can sign in.</p>`);
+}
+
+const ICON = {
+  refresh: '<svg viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 4.5v4h-4"/></svg>',
+  person: '<svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"/></svg>',
+  search: '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg>',
+};
+function homeView() {
+  const d = S.data, list = d.cohorts || [];
+  if (!list.find(c => c.key === S.cohort)) S.cohort = list.length ? list[0].key : '';
+  const c = list.find(x => x.key === S.cohort);
+  return `<div class="sticky"><header class="top">
+      <img src="logo.png" alt="">
+      <div><h1>Student Progress</h1><p>${esc((d.partners || []).join(' · '))}</p></div>
+      <button class="icon-btn ${S.loading ? 'spin' : ''}" data-act="refresh" title="Refresh" aria-label="Refresh">${ICON.refresh}</button>
+      <div class="menu-wrap"><button class="icon-btn" data-act="menu" aria-label="Account" aria-expanded="${S.menu}">${ICON.person}</button>
+        ${S.menu ? `<div class="menu-pop"><p class="menu-who">${esc(d.email || '')}</p><button data-act="signout">Sign out</button></div>` : ''}</div>
+    </header>
+    ${list.length > 1 ? `<nav class="tabs" aria-label="Cohorts">${list.map(x => `<button class="${x.key === S.cohort ? 'on' : ''}" data-act="cohort" data-k="${esc(x.key)}">${esc(x.key)}</button>`).join('')}</nav>` : ''}
+  </div>
+  <main class="wrap">
+    ${c ? cohortView(c) : `<section class="box"><p class="empty">Nothing is shared with you right now. If that’s a surprise, reach out to Elevate EMS.</p></section>`}
+    <p class="foot muted small">${d.at ? 'Updated ' + esc(when(d.at)) + ' · ' : ''}Elevate EMS Academy</p>
+  </main>`;
+}
+
+function cohortView(c) {
+  const t = todayIso(), dt = c.dates || {};
+  const rows = [['Orientation', dt.firstDay], ['Full CPR course', dt.cpr], ['Background check due', dt.backgroundDue],
+    ['Academy Week attestation due', dt.attestDue], ['Academy Week', dt.awStart, dt.awEnd]].filter(r => r[1]);
+  const next = rows.filter(r => (r[2] || r[1]) >= t).sort((a, b) => a[1].localeCompare(b[1]))[0];
+  const dates = rows.length ? `<section class="box"><div class="box-head"><h2>${esc(c.key)} key dates</h2></div>
+      <ul class="dates">${rows.map(r => `<li class="${(r[2] || r[1]) < t ? 'past' : ''} ${r === next ? 'next' : ''}"><span>${r[0]}</span><b>${esc(longDay(r[1]))}${r[2] ? ' – ' + esc(longDay(r[2])) : ''}</b></li>`).join('')}</ul></section>` : '';
+  const active = c.students.filter(s => s.status === 'Active'), out = c.students.filter(s => s.status !== 'Active');
+  const q = S.search.trim().toLowerCase(), shown = q ? active.filter(s => s.name.toLowerCase().includes(q)) : active;
+  const quiet = active.filter(s => s.activity && s.activity.flag === 'Quiet').length;
+  const low = active.filter(s => s.grade && !s.grade.pass).length;
+  return `${dates}
+    <section class="box">
+      <div class="box-head"><h2>Students</h2><span class="muted small">${active.length} active${out.length ? ' · ' + out.length + ' dropped/withdrawn' : ''}</span></div>
+      ${quiet || low ? `<p class="summary">${[low ? `<span class="tag rose">${low} under ${80}%</span>` : '', quiet ? `<span class="tag honey">${quiet} quiet this week</span>` : ''].join(' ')}</p>` : ''}
+      ${active.length > 6 ? `<label class="search">${ICON.search}<input id="search" type="search" placeholder="Find a student" value="${esc(S.search)}" autocomplete="off" aria-label="Find a student"></label>` : ''}
+      <div class="cards">${shown.map(studentCard).join('') || '<p class="empty">Nobody matches.</p>'}</div>
+      ${out.length ? `<p class="mini-head">No longer in the course</p><ul class="out">${out.map(s => `<li><span>${esc(s.name)}</span><span class="tag">Dropped/Withdrawn</span></li>`).join('')}</ul>` : ''}
+    </section>`;
+}
+
+function studentCard(s) {
+  const g = s.grade, a = s.activity, p = s.progress, id = S.cohort + '|' + s.name, open = !!S.open[id];
+  const grade = g ? `<div class="grade ${g.pass ? '' : 'low'}"><b>${pct(g.value)}</b><span>${g.final ? 'Course grade' : 'Coursework so far'}</span></div>`
+    : '<div class="grade none"><b>–</b><span>No grade yet</span></div>';
+  const act = a ? `<div class="act">
+      ${a.flag ? `<span class="tag ${a.flag === 'Active' ? 'sage' : 'honey'}" title="${a.flag === 'Active' ? 'Signed in to the Student Hub in the last 7 days' : 'No Student Hub sign-in in the last 7 days'}">${a.flag}</span>` : ''}
+      <span>Last sign-in <b>${esc(when(a.last))}</b></span>
+      <span><b>${a.week}</b> this week</span>
+      <span><b>${esc(mins(a.totalMin))}</b> total${a.avgMin != null ? ` · avg ${esc(mins(a.avgMin))}` : ''}</span></div>` : '';
+  let prog = '';
+  if (p) {
+    const done = p.assignments.filter(x => x.done).length, yes = '<span class="yes">✓</span>', no = '<span class="no">–</span>';
+    const line = (label, val) => `<li><span>${label}</span><b>${val}</b></li>`;
+    prog = `<ul class="prog">
+        <li class="tap" data-act="assign" data-id="${esc(id)}" role="button" aria-expanded="${open}"><span>Assignments <span class="caret">${open ? '▾' : '▸'}</span></span><b>${done === p.assignments.length ? yes + ' ' : ''}${done} of ${p.assignments.length}</b></li>
+        ${open ? `<li class="assign-list"><ul>${p.assignments.map(x => `<li>${x.done ? yes : no} ${esc(x.label)}</li>`).join('')}</ul></li>` : ''}
+        <li><span>Patient contacts</span><b><span class="bar"><span style="width:${Math.min(100, p.contacts / p.contactsGoal * 100)}%"></span></span>${p.contacts} / ${p.contactsGoal}</b></li>
+        ${line('Clinical clearance', p.clinical ? yes + ' Eligible' : no + ' Not yet')}
+        ${line('CPR', p.cpr ? (/card/i.test(p.cpr) ? yes + ' ' : '') + esc(p.cpr) : no)}
+        ${line('Background check', p.background ? yes + ' Scheduled' : no)}
+        ${line('Academy Week attestation', p.attestation ? yes + ' Done' : no)}
+      </ul>`;
+  }
+  return `<article class="stu"><div class="stu-head"><h3>${esc(s.name)}</h3>${grade}</div>${act}${prog}</article>`;
+}
+
+/* ---------- Events ---------- */
+document.addEventListener('submit', async e => {
+  e.preventDefault();
+  const f = e.target.dataset.form; if (S.busy) return;
+  S.err = ''; S.note = '';
+  if (f === 'email') {
+    S.email = document.getElementById('email').value.trim().toLowerCase(); keep('partner-email', S.email);
+    S.busy = true; render();
+    try { const r = await call('sendCode', { email: S.email }); S.step = 'code'; S.note = r.message || ''; }
+    catch (err) { S.err = err.message; }
+    S.busy = false; render();
+    const c = document.getElementById('code'); if (c) c.focus();
+  }
+  if (f === 'code') {
+    const code = document.getElementById('code').value.replace(/\D/g, '');
+    if (code.length !== 6) { S.err = 'The code is 6 digits.'; render(); return; }
+    S.busy = true; render();
+    try { const r = await call('verify', { email: S.email, code }); S.session = r.session; keep('partner-session', r.session); S.step = 'email'; S.data = null; }
+    catch (err) { S.err = err.message; }
+    S.busy = false; render();
+    if (S.session) load();
+  }
+});
+document.addEventListener('click', async e => {
+  const el = e.target.closest('[data-act]');
+  if (S.menu && !(el && el.dataset.act === 'menu') && !e.target.closest('.menu-pop')) { S.menu = false; render(); }
+  if (!el) return;
+  const a = el.dataset.act;
+  if (a === 'resend') {
+    S.err = ''; S.note = ''; S.busy = true; render();
+    try { const r = await call('sendCode', { email: S.email }); S.note = r.message || 'A new code is on its way.'; } catch (err) { S.err = err.message; }
+    S.busy = false; render();
+  }
+  if (a === 'other') { S.step = 'email'; S.err = ''; S.note = ''; render(); }
+  if (a === 'refresh') load();
+  if (a === 'menu') { S.menu = !S.menu; render(); }
+  if (a === 'signout') { signOut(); render(); }
+  if (a === 'cohort') { S.cohort = el.dataset.k; keep('partner-cohort', S.cohort); S.search = ''; render(); scrollTo(0, 0); }
+  if (a === 'assign') { S.open[el.dataset.id] = !S.open[el.dataset.id]; render(); }
+});
+document.addEventListener('input', e => { if (e.target.id === 'search') { S.search = e.target.value; render(); } });
+// Live: fresh numbers whenever the page comes back into view (at most once a minute), and every 5 minutes while open.
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - S.at > 60e3) load(); });
+setInterval(() => { if (document.visibilityState === 'visible') load(); }, 5 * 60e3);
+
+render();
+if (S.session) load();
+
+/* ---------- Sample mode (config.js still says PASTE) ---------- */
+function sampleCall(action, p) {
+  const wait = v => new Promise(r => setTimeout(() => r({ ok: true, ...v }), 500));
+  if (action === 'sendCode') return wait({ message: 'Sample mode: type any 6 digits.' });
+  if (action === 'verify') return wait({ session: 'sample', email: p.email });
+  if (action === 'data') {
+    const now = Date.now(), ago = h => new Date(now - h * 36e5).toISOString(), add = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
+    const A = ['First Class Paperwork', 'Orientation Roster', 'CPR Card', 'Fingerprinting', 'Ride Along Agreement', 'Vital Signs Practice', 'Ride Along Readiness', 'Ride Along Paperwork & Patient Contacts', 'Academy Week Attestation', 'Test Prep Practice Quiz'];
+    const stu = (name, grade, last, week, total, n, extra = {}) => ({ name, status: 'Active', level: 'Full progress',
+      grade: grade == null ? null : { value: grade, final: false, pass: grade >= 80 },
+      activity: { last: last == null ? '' : ago(last), week, signIns: week + 9, totalMin: total, avgMin: Math.round(total / (week + 9)), flag: last != null && last < 168 ? 'Active' : 'Quiet' },
+      progress: { assignments: A.map((label, i) => ({ label, done: i < n })), contacts: Math.min(12, n + 2), contactsGoal: 10, clinical: n > 6, cpr: n > 2 ? 'Card uploaded' : 'CPR class 1/9/2027', background: n > 3, attestation: n > 8 }, ...extra });
+    return wait({ partners: ['Henrico Hatzalah'], email: p.email || 'avi@example.org', at: new Date().toISOString(), cohorts: [
+      { key: 'Fall 2026', whole: true, dates: { firstDay: add(-110), cpr: add(-70), backgroundDue: add(-30), attestDue: add(-1), awStart: add(0), awEnd: add(4) }, students: [
+        stu('Alvarez, Marco', 91.5, 3, 5, 1240, 10), stu('Bennett, Kayla', 86, 30, 3, 860, 8), stu('Chen, Olivia', 76, 220, 0, 410, 5),
+        stu('Dawson, Tyler (TJ)', null, null, 0, 0, 2), { name: 'Ellis, Jordan', status: 'Dropped/Withdrawn', level: 'Full progress' }] },
+      { key: 'Spring 2027', whole: false, dates: { firstDay: add(40), cpr: add(80), backgroundDue: add(120), attestDue: add(149), awStart: add(150), awEnd: add(154) }, students: [
+        { name: 'Foster, Amara', status: 'Active', level: 'Grade only', grade: null }] },
+    ] });
+  }
+  return Promise.reject(new Error('Unknown request: ' + action));
+}
