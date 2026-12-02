@@ -287,4 +287,8 @@ button.ct-name:hover { background: var(--blush-soft); }
 .msg-empty { padding: 10px 2px; font-size: 14px; }
 .chat-new { border-top: 1px solid var(--line-soft); padding-top: 10px; }
 .chat-about { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
-.chat-about select { flex: 1; font: inherit; font-size: 14px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--ink); }
+.chat-about select { flex: 1; min-width: 0; font: inherit; font-size: 14px; padding: 7px 34px 7px 10px; border: 1px solid var(--line); border-radius: 6px; color: var(--ink); -webkit-appearance: none; appearance: none;
+  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%236a737d' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 12px center / 12px 8px; }
+.code-in.checking { color: var(--muted); background: var(--blush-soft) !important; }
+.msg-empty a { color: var(--navy); }
+.chat-btn svg, .note-btn svg, .note-line svg { stroke-width: 1.6; }

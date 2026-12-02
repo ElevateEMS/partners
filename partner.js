@@ -108,7 +108,7 @@ function signInView() {
   if (S.step === 'code') return card(`<h1>Check your email</h1>
     <p class="muted">We sent a 6-digit code to <b>${esc(S.email)}</b>.</p>
     <form data-form="code">
-      <label class="field">Code<input id="code" name="code" class="code-in" inputmode="numeric" autocomplete="one-time-code" maxlength="7" pattern="[0-9 ]*" required></label>
+      <label class="field">Code<input id="code" name="code" class="code-in ${S.busy ? 'checking' : ''}" inputmode="numeric" autocomplete="one-time-code" maxlength="7" pattern="[0-9 ]*" value="${esc(S.codeVal || '')}" ${S.busy ? 'readonly' : ''} required></label>
       ${errLine()}${noteLine()}<button class="btn primary wide" ${S.busy ? 'disabled' : ''}>${S.busy ? 'Checking…' : 'Sign in'}</button></form>
     <p class="links"><button class="link" data-act="resend" ${S.busy || codeWait() ? 'disabled' : ''}>${codeWait() ? `Send a new code in ${mmss(codeWait())}` : 'Send a new code'}</button><button class="link" data-act="other">Use a different email</button></p>`);
   return card(`<h1>Student Progress</h1>
@@ -121,7 +121,7 @@ function signInView() {
 
 const ICON = {
   refresh: '<svg viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 4.5v4h-4"/></svg>',
-  chat: '<svg viewBox="0 0 24 24"><path d="M20 12.5a7.5 7.5 0 0 1-11.1 6.6L4 20.5l1.4-4.6A7.5 7.5 0 1 1 20 12.5z"/></svg>',
+  chat: '<svg viewBox="0 0 24 24"><path d="M16 9.6c3.3 0 6 2.2 6 5 0 1.3-.6 2.5-1.6 3.4l.9 2.8-3.1-1.4c-.7.2-1.4.3-2.2.3-3.3 0-6-2.2-6-5s2.7-5.1 6-5.1z" fill="currentColor" stroke="none"/><path d="M10 3.4c4.4 0 8 2.9 8 6.5s-3.6 6.5-8 6.5c-1 0-2-.1-2.9-.4L3 17.8l1.3-3.6C2.9 13 2 11.5 2 9.9c0-3.6 3.6-6.5 8-6.5z" fill="#fff"/><circle cx="6.6" cy="9.9" r="1.1" fill="currentColor" stroke="none"/><circle cx="10" cy="9.9" r="1.1" fill="currentColor" stroke="none"/><circle cx="13.4" cy="9.9" r="1.1" fill="currentColor" stroke="none"/></svg>', // (two speech bubbles: the front one with three dots)
   gear: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
   flag: '<svg viewBox="0 0 24 24"><path d="M5.5 21V4"/><path d="M5.5 4.5h11l-2.5 4 2.5 4h-11"/></svg>',
   out: '<svg viewBox="0 0 24 24"><path d="M13 4H6.5A1.5 1.5 0 0 0 5 5.5v13A1.5 1.5 0 0 0 6.5 20H13"/><path d="M10 12h10M16.5 8.5 20 12l-3.5 3.5"/></svg>',
@@ -140,7 +140,7 @@ function homeView() {
       <div><h1>Student Progress</h1><p>${esc((d.partners || []).join(' · '))}</p></div>
       ${c ? cohortTitle(list, c, 'ct-wide') : ''}
       ${c ? `<button class="icon-btn chat-btn" data-act="pop" data-k="chat" title="Messages with Elevate EMS" aria-label="Messages with Elevate EMS">${ICON.chat}${c.unread ? '<span class="chat-dot" aria-label="new"></span>' : ''}</button>` : ''}
-      <div class="menu-wrap"><button class="icon-btn ${S.loading ? 'spin' : ''}" data-act="menu" title="Settings" aria-label="Settings" aria-expanded="${S.menu}">${ICON.gear}</button>
+      <div class="menu-wrap"><button class="icon-btn" data-act="menu" title="Settings" aria-label="Settings" aria-expanded="${S.menu}">${ICON.gear}</button>
         ${S.menu ? `<div class="menu-pop"><p class="menu-who">${esc(d.email || '')}</p>
           <button data-act="refresh">${ICON.refresh}Refresh</button><button data-act="pop" data-k="report">${ICON.flag}Report a problem</button><button data-act="signout">${ICON.out}Sign out</button></div>` : ''}</div>
     </header>
@@ -148,7 +148,7 @@ function homeView() {
   </div>
   <main class="wrap">
     ${c ? cohortView(c) : `<section class="box"><p class="empty">Nothing is shared with you right now. If that’s a surprise, reach out to Elevate EMS.</p></section>`}
-    <p class="foot muted small">${d.at ? 'Updated ' + esc(when(d.at)) + ' · ' : ''}Elevate EMS Academy</p>
+    <p class="foot muted small">${S.loading ? 'Updating… · ' : d.at ? 'Updated ' + esc(when(d.at)) + ' · ' : ''}Elevate EMS Academy</p>
   </main>${S.pop && S.pop.k === 'report' ? reportView() : c && S.pop ? (S.pop.k === 'details' ? detailsView(c) : S.pop.k === 'chat' ? chatView(c) : popView(c)) : ''}`;
 }
 
@@ -186,10 +186,11 @@ function reportView() {
   </div></div>`;
 }
 /* ---------- Messages: one conversation with Elevate EMS per cohort; a message can be about one student ---------- */
+const CONTACT_EMAILS = 'gbrown@elevateemsacademy.com,nbrown@elevateemsacademy.com'; // ("email us directly": Bella and Nick)
 const curCohort = () => S.data && (S.data.cohorts || []).find(x => x.key === S.cohort);
 const msgCount = s => { const c = curCohort(); return c ? c.msgs.filter(m => m.sid === s.sid).length : 0; };
 // The little note icon by a student (opens the conversation, showing just them) and the phone card line.
-const NOTE_ICON = '<svg viewBox="0 0 24 24"><path d="M20 12.5a7.5 7.5 0 0 1-11.1 6.6L4 20.5l1.4-4.6A7.5 7.5 0 1 1 20 12.5z"/><path d="M8.5 11h7M8.5 14h4.5"/></svg>';
+const NOTE_ICON = '<svg viewBox="0 0 24 24"><path d="M16 9.6c3.3 0 6 2.2 6 5 0 1.3-.6 2.5-1.6 3.4l.9 2.8-3.1-1.4c-.7.2-1.4.3-2.2.3-3.3 0-6-2.2-6-5s2.7-5.1 6-5.1z" fill="currentColor" stroke="none"/><path d="M10 3.4c4.4 0 8 2.9 8 6.5s-3.6 6.5-8 6.5c-1 0-2-.1-2.9-.4L3 17.8l1.3-3.6C2.9 13 2 11.5 2 9.9c0-3.6 3.6-6.5 8-6.5z" fill="#fff"/><circle cx="6.6" cy="9.9" r="1.1" fill="currentColor" stroke="none"/><circle cx="10" cy="9.9" r="1.1" fill="currentColor" stroke="none"/><circle cx="13.4" cy="9.9" r="1.1" fill="currentColor" stroke="none"/></svg>';
 function noteBtn(s) { if (!s.sid) return ''; const n = msgCount(s);
   return `<button class="note-btn ${n ? 'has' : ''}" data-act="pop" data-k="chat" data-sid="${esc(s.sid)}" title="Messages about ${esc(s.name)}" aria-label="Messages about ${esc(s.name)}">${NOTE_ICON}${n ? `<span>${n}</span>` : ''}</button>`; }
 function msgLine(s) { if (!s.sid) return ''; const n = msgCount(s);
@@ -210,9 +211,9 @@ function chatView(c) {
   return `<div class="overlay" data-act="popClose"><div class="pop chat-pop" role="dialog" aria-label="Messages" data-stop>
     <div class="pop-head"><div><h2>${st ? esc(st.name) : 'Messages'}</h2><p class="muted small">${esc(c.key)} · with Elevate EMS${admin ? ' (you’re posting as Elevate EMS)' : ''}</p></div><button class="x" data-act="popClose" aria-label="Close">×</button></div>
     ${sid ? `<p class="chat-filter">Showing messages about ${esc(st ? st.name : 'this student')} · <button class="link" data-act="chatAll">Show all</button></p>` : ''}
-    <ul class="msgs" id="msgs">${list.map(msg).join('') || `<li class="muted msg-empty">${sid ? 'No messages about them yet.' : 'No messages yet. Questions or concerns about the course or a student? Write to us here.'}</li>`}</ul>
+    <ul class="msgs" id="msgs">${list.map(msg).join('') || `<li class="muted msg-empty">${sid ? 'No messages about them yet.' : `No messages yet. Questions or concerns about the course or a student? Write to us here or <a href="mailto:${CONTACT_EMAILS}?subject=${encodeURIComponent('Question about ' + c.key)}">email us directly</a>.`}</li>`}</ul>
     <div class="chat-new">
-      <label class="chat-about">About <select id="chat-tag"><option value="">The whole cohort</option>${opts.map(x => `<option value="${esc(x.sid)}" ${x.sid === tag ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>
+      <label class="chat-about">About <select id="chat-tag"><option value="">The course itself</option>${opts.map(x => `<option value="${esc(x.sid)}" ${x.sid === tag ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>
       <textarea id="chat-text" class="report-in" rows="3" placeholder="Write a message…">${esc(ch.text || '')}</textarea>
       ${ch.err ? `<p class="err">${esc(ch.err)}</p>` : ''}
       <div class="pop-foot"><button class="btn primary" data-act="chatSend" ${ch.busy ? 'disabled' : ''}>${ch.busy ? 'Sending…' : 'Send'}</button></div>
@@ -446,10 +447,11 @@ document.addEventListener('submit', async e => {
     const c = document.getElementById('code'); if (c) c.focus();
   }
   if (f === 'code') {
-    const code = document.getElementById('code').value.replace(/\D/g, '');
+    S.codeVal = document.getElementById('code').value; // (stays in the box while it checks, and if it's wrong)
+    const code = S.codeVal.replace(/\D/g, '');
     if (code.length !== 6) { S.err = 'The code is 6 digits.'; render(); return; }
     S.busy = true; render();
-    try { const r = await call('verify', { email: S.email, code }); S.session = r.session; keep('partner-session', r.session); S.step = 'email'; S.data = null; }
+    try { const r = await call('verify', { email: S.email, code }); S.session = r.session; keep('partner-session', r.session); S.step = 'email'; S.data = null; S.codeVal = ''; }
     catch (err) { S.err = err.message; }
     S.busy = false; render();
     if (S.session) load();
@@ -468,7 +470,7 @@ document.addEventListener('click', async e => {
     S.busy = false; render();
   }
   if (a === 'other') { S.step = 'email'; S.err = ''; S.note = ''; render(); }
-  if (a === 'refresh') { S.menu = false; load(); }
+  if (a === 'refresh') { S.menu = false; toast('Refreshing…'); load(); }
   if (a === 'menu') { S.menu = !S.menu; render(); }
   if (a === 'signout') { signOut(); render(); }
   if (a === 'cohort') { S.ctMenu = false; S.pop = null; S.cohort = el.dataset.k; keep('partner-cohort', S.cohort); S.search = ''; render(); scrollTo(0, 0); }
