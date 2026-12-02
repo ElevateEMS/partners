@@ -251,7 +251,7 @@ function cohortView(c) {
     </section>`;
 }
 
-// A Full progress card is a short summary (name, grade, Active/Quiet, assignments · contacts · cleared) that opens with a
+// A Full progress card is a short summary (name, grade, Active/Quiet, paperwork · assignments · contacts · See more) that opens with a
 // tap to everything: the activity numbers, both bars, the four checks. Grade only / Grade + activity cards are short
 // already and are always open.
 const gradeBox = (g, label = 'Course grade') => g ? `<div class="grade ${g.pass ? '' : 'low'}"><b>${pct(g.value)}${g.final ? '' : '*'}</b><span>${label}</span></div>`
@@ -264,11 +264,10 @@ function studentCard(s) {
   const yes = '<span class="yes">✓</span>', no = '<span class="no">–</span>';
   if (p && !open) {
     const done = p.assignments.filter(x => x.done).length, total = p.assignments.length;
-    const cleared = [p.clinical, /card/i.test(p.cpr || ''), p.background, p.attestation].filter(Boolean).length;
     return `<article class="stu tap-card" data-act="card" data-id="${esc(id)}" role="button" aria-expanded="false">
       <div class="stu-head"><h3>${esc(s.name)}</h3>${grade}</div>
       ${a ? `<div class="act">${flag}<span>Last sign-in <b>${esc(when(a.last))}</b></span></div>` : ''}
-      <div class="sum"><span>Paperwork <b>${p.paperwork.length ? p.paperwork.filter(x => x.done).length + '/' + p.paperwork.length : '–'}</b></span><span>Assignments <b>${done}/${total}</b></span><span>Contacts <b>${p.contacts}/${p.contactsGoal}</b></span><span><b>${cleared} of 4</b> cleared</span><span class="caret">▸</span></div>
+      <div class="sum"><span>Paperwork <b>${p.paperwork.length ? p.paperwork.filter(x => x.done).length + '/' + p.paperwork.length : '–'}</b></span><span>Assignments <b>${done}/${total}</b></span><span>Contacts <b>${p.contacts}/${p.contactsGoal}</b></span><span class="see-more">See more ▸</span></div>
     </article>`;
   }
   const act = a ? `<div class="act">${flag}
@@ -293,7 +292,8 @@ function studentCard(s) {
       </ul>`;
   }
   const head = `<div class="stu-head"><h3>${esc(s.name)}</h3>${grade}</div>`;
-  return `<article class="stu ${p ? 'is-open' : ''}">${p ? `<div class="tap-card" data-act="card" data-id="${esc(id)}" role="button" aria-expanded="true">${head}<span class="caret close-caret">▾</span></div>` : head}${act}${prog}</article>`;
+  return `<article class="stu ${p ? 'is-open' : ''}">${p ? `<div class="tap-card" data-act="card" data-id="${esc(id)}" role="button" aria-expanded="true">${head}<span class="caret close-caret">▾</span></div>` : head}${act}${prog}${p
+    ? `<button class="see-less" data-act="card" data-id="${esc(id)}" aria-expanded="true">See less ▾</button>` : ''}</article>`;
 }
 
 // Computers (900px and wider): one row per student, like the Admin app's Roster. Columns follow the highest level shared
