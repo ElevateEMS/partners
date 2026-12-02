@@ -30,7 +30,7 @@ const readJson = k => { try { return JSON.parse(keep(k) || 'null'); } catch { re
 // A saved copy from an older version of this page may lack newer fields: fill them in so it still shows ("–").
 function tidy(d) {
   if (!d || !Array.isArray(d.cohorts)) return null;
-  d.cohorts.forEach(c => { c.dates = c.dates || {}; c.students = (c.students || []).map(st => {
+  d.cohorts.forEach(c => { c.dates = c.dates || {}; c.dates.reviews = c.dates.reviews || []; c.students = (c.students || []).map(st => {
     if (st.progress) { st.progress.paperwork = st.progress.paperwork || []; st.progress.assignments = st.progress.assignments || []; }
     if (st.progress && !st.aw) st.aw = { skills: false, psych: '', lastPaper: false, dispo: '', conduct: [] };
     if (st.aw) st.aw.conduct = st.aw.conduct || [];
@@ -118,18 +118,42 @@ function homeView() {
   return `<div class="sticky"><header class="top">
       <img src="logo.png" alt="">
       <div><h1>Student Progress</h1><p>${esc((d.partners || []).join(' · '))}</p></div>
+      ${c ? cohortTitle(list, c, 'ct-wide') : ''}
       <button class="icon-btn ${S.loading ? 'spin' : ''}" data-act="refresh" title="Refresh" aria-label="Refresh">${ICON.refresh}</button>
       <div class="menu-wrap"><button class="icon-btn" data-act="menu" aria-label="Account" aria-expanded="${S.menu}">${ICON.person}</button>
         ${S.menu ? `<div class="menu-pop"><p class="menu-who">${esc(d.email || '')}</p><button data-act="signout">Sign out</button></div>` : ''}</div>
     </header>
-    ${list.length > 1 ? `<nav class="tabs" aria-label="Cohorts">${list.map(x => `<button class="${x.key === S.cohort ? 'on' : ''}" data-act="cohort" data-k="${esc(x.key)}">${esc(x.key)}</button>`).join('')}</nav>` : ''}
+    ${c ? `<div class="ct-narrow">${cohortTitle(list, c)}</div>` : ''}
   </div>
   <main class="wrap">
     ${c ? cohortView(c) : `<section class="box"><p class="empty">Nothing is shared with you right now. If that’s a surprise, reach out to Elevate EMS.</p></section>`}
     <p class="foot muted small">${d.at ? 'Updated ' + esc(when(d.at)) + ' · ' : ''}Elevate EMS Academy</p>
-  </main>${c && S.pop ? popView(c) : ''}`;
+  </main>${c && S.pop ? (S.pop.k === 'details' ? detailsView(c) : popView(c)) : ''}`;
 }
 
+// The cohort's name in the header: with 2+ cohorts it opens a short list to switch (S.ctMenu); the ⓘ next to it opens
+// the course details pop-up. Phones: the same thing on its own line under the header (.ct-narrow).
+const INFO_ICON = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5"/><path d="M12 7.6v.1"/></svg>';
+function cohortTitle(list, c, cls = '') {
+  const many = list.length > 1;
+  return `<div class="ct ${cls}">
+    ${many ? `<button class="ct-name" data-act="ctMenu" aria-expanded="${!!S.ctMenu}" aria-label="Switch cohort">${esc(c.key)} <span class="caret">▾</span></button>` : `<span class="ct-name">${esc(c.key)}</span>`}
+    <button class="ct-info" data-act="pop" data-k="details" title="Course details" aria-label="Course details">${INFO_ICON}</button>
+    ${many && S.ctMenu ? `<div class="ct-menu" role="menu">${list.map(x => `<button class="${x.key === c.key ? 'on' : ''}" role="menuitem" data-act="cohort" data-k="${esc(x.key)}">${esc(x.key)}</button>`).join('')}</div>` : ''}
+  </div>`;
+}
+// The course details pop-up (every level): VAOEMS course no., orientation, Academy Week and every review session date.
+function detailsView(c) {
+  const dt = c.dates || {}, t = todayIso(), revs = dt.reviews || [], next = revs.find(r => r >= t);
+  const line = (l, v) => v ? `<li><span>${l}</span><b>${v}</b></li>` : '';
+  return `<div class="overlay" data-act="popClose"><div class="pop" role="dialog" aria-label="Course details" data-stop>
+    <div class="pop-head"><div><h2>${esc(c.key)}</h2><p class="muted small">Course details</p></div><button class="x" data-act="popClose" aria-label="Close">×</button></div>
+    <ul class="prog details">${line('VAOEMS course no.', esc(dt.courseNo || ''))}${line('Orientation', dt.firstDay ? esc(longDay(dt.firstDay)) : '')}
+      ${line('Academy Week', dt.awStart ? esc(longDay(dt.awStart)) + (dt.awEnd ? ' – ' + esc(longDay(dt.awEnd)) : '') : '')}</ul>
+    ${revs.length ? `<p class="mini-head">Review sessions</p><ul class="revs">${revs.map(r => `<li class="${r < t ? 'past' : ''} ${r === next ? 'next' : ''}">${esc(longDay(r))}</li>`).join('')}</ul>` : ''}
+    ${!dt.courseNo && !dt.firstDay && !dt.awStart && !revs.length ? '<p class="muted">Course details aren’t set yet.</p>' : ''}
+  </div></div>`;
+}
 function sideOf(c) {
   const saved = keep('partner-side-' + c.key);
   if (saved === 'course' || saved === 'aw') return saved;
@@ -139,12 +163,6 @@ function sideOf(c) {
   return todayIso() >= d.toISOString().slice(0, 10) ? 'aw' : 'course';
 }
 function cohortView(c) {
-  const t = todayIso(), dt = c.dates || {};
-  const rows = [['Orientation', dt.firstDay], ['Full CPR course', dt.cpr], ['Background check due', dt.backgroundDue],
-    ['Academy Week attestation due', dt.attestDue], ['Academy Week', dt.awStart, dt.awEnd]].filter(r => r[1]);
-  const next = rows.filter(r => (r[2] || r[1]) >= t).sort((a, b) => a[1].localeCompare(b[1]))[0];
-  const dates = rows.length ? `<section class="box"><div class="box-head"><h2>${esc(c.key)} key dates</h2></div>
-      <ul class="dates">${rows.map(r => `<li class="${(r[2] || r[1]) < t ? 'past' : ''} ${r === next ? 'next' : ''}"><span>${r[0]}</span><b>${esc(longDay(r[1]))}${r[2] ? ' – ' + esc(longDay(r[2])) : ''}</b></li>`).join('')}</ul></section>` : '';
   const active = c.students.filter(s => s.status === 'Active'), out = c.students.filter(s => s.status !== 'Active');
   const q = S.search.trim().toLowerCase(), shown = q ? active.filter(s => s.name.toLowerCase().includes(q)) : active;
   const quiet = active.filter(s => s.activity && s.activity.flag === 'Quiet').length;
@@ -153,7 +171,7 @@ function cohortView(c) {
   const full = active.some(s => lvOf(s) >= 2), aw = full && sideOf(c) === 'aw';
   const flip = full ? `<div class="side-switch" role="group" aria-label="Coursework or Academy Week">${[['course', 'Coursework'], ['aw', 'Academy Week']].map(([k, l]) =>
     `<button class="${sideOf(c) === k ? 'on' : ''}" data-act="side" data-k="${k}" aria-pressed="${sideOf(c) === k}">${l}</button>`).join('')}</div>` : '';
-  return `${dates}${flip}
+  return `${flip}
     <section class="box">
       <div class="box-head"><h2>Students</h2><span class="muted small">${active.length} student${active.length === 1 ? '' : 's'} enrolled</span></div>
       ${quiet || low ? `<p class="summary">${[low ? `<span class="tag rose">${low} under ${80}%</span>` : '', quiet ? `<span class="tag honey">${quiet} quiet this week</span>` : ''].join(' ')}</p>` : ''}
@@ -368,6 +386,7 @@ document.addEventListener('click', async e => {
   const el = e.target.closest('[data-act]');
   if (S.menu && !(el && el.dataset.act === 'menu') && !e.target.closest('.menu-pop')) { S.menu = false; render(); }
   if (S.tip && !(el && el.dataset.act === 'tip')) { S.tip = null; render(); }
+  if (S.ctMenu && !(el && ['ctMenu', 'cohort'].includes(el.dataset.act))) { S.ctMenu = false; render(); }
   if (!el) return;
   const a = el.dataset.act;
   if (a === 'resend') {
@@ -379,18 +398,19 @@ document.addEventListener('click', async e => {
   if (a === 'refresh') load();
   if (a === 'menu') { S.menu = !S.menu; render(); }
   if (a === 'signout') { signOut(); render(); }
-  if (a === 'cohort') { S.pop = null; S.cohort = el.dataset.k; keep('partner-cohort', S.cohort); S.search = ''; render(); scrollTo(0, 0); }
+  if (a === 'cohort') { S.ctMenu = false; S.pop = null; S.cohort = el.dataset.k; keep('partner-cohort', S.cohort); S.search = ''; render(); scrollTo(0, 0); }
   if (a === 'assign') { S.open[el.dataset.id] = !S.open[el.dataset.id]; render(); }
   if (a === 'side') { keep('partner-side-' + S.cohort, el.dataset.k); S.pop = null; S.tip = null; render(); }
   if (a === 'outFold') { S.outOpen = !S.outOpen; render(); }
   if (a === 'card') { S.card[el.dataset.id] = !S.card[el.dataset.id]; render(); }
   if (a === 'tip') { S.tip = S.tip === el.dataset.k ? null : el.dataset.k; render(); return; }
+  if (a === 'ctMenu') { S.ctMenu = !S.ctMenu; render(); return; }
   if (a === 'pop') { S.pop = { k: el.dataset.k, id: el.dataset.id }; S.menu = false; render(); }
   if (a === 'popClose' && !(e.target.closest('[data-stop]') && !e.target.closest('.x'))) { S.pop = null; render(); }
 });
 document.addEventListener('input', e => { if (e.target.id === 'search') { S.search = e.target.value; render(); } });
 // Live: fresh numbers whenever the page comes back into view (at most once a minute), and every 5 minutes while open.
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && S.pop) { S.pop = null; render(); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && (S.pop || S.ctMenu)) { S.pop = null; S.ctMenu = false; render(); } });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - S.at > 60e3) load(); });
 setInterval(() => { if (document.visibilityState === 'visible') load(); }, 5 * 60e3);
 
@@ -415,7 +435,7 @@ function sampleCall(action, p) {
       progress: { paperwork: ['First class signatures / syllabus attestation', 'Orientation roster signed', 'Ride along agreement'].map((label, i) => ({ label, done: n > i * 2 })),
         assignments: A.map((label, i) => ({ label, done: i < n })), contacts: Math.min(12, n + 2), contactsGoal: 10, clinical: n > 6, cpr: n > 2 ? 'Card uploaded' : 'CPR class 1/9/2027', background: n > 3, attestation: n > 8 }, ...extra });
     return wait({ partners: ['Henrico Hatzalah'], email: p.email || 'avi@example.org', at: new Date().toISOString(), cohorts: [
-      { key: 'Fall 2026', whole: true, dates: { firstDay: add(-110), cpr: add(-70), backgroundDue: add(-30), attestDue: add(-1), awStart: add(0), awEnd: add(4) }, students: [
+      { key: 'Fall 2026', whole: true, dates: { firstDay: add(-110), cpr: add(-70), backgroundDue: add(-30), attestDue: add(-1), awStart: add(0), awEnd: add(4), courseNo: '26-112-EMT', reviews: [add(-60), add(-46), add(-32), add(-18), add(-4), add(3)] }, students: [
         stu('Alvarez, Marco', 91.5, 3, 5, 1240, 10), stu('Bennett, Kayla', 86, 30, 3, 860, 8), stu('Chen, Olivia', 76, 220, 0, 410, 5),
         stu('Dawson, Tyler (TJ)', null, null, 0, 0, 2),
         ...['Foster, Amara', 'Grant, Elijah', 'Hughes, Sophie', 'Iverson, Caleb', 'Jackson, Nia', 'Keller, Ryan', 'Lopez, Isabella', 'Morgan, Avery', 'Nguyen, Daniel', 'Owens, Harper', 'Patel, Riya', 'Quinn, Lucas', 'Reyes, Mia', 'Singh, Arjun', 'Turner, Grace', 'Underwood, Eli']

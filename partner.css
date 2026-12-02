@@ -218,3 +218,25 @@ button.chip:hover { border-color: var(--navy); }
 .roster td.lastin { text-align: left; padding-left: 12px; }
 .lastin-t { display: block; margin-left: 15px; font-size: 12px; color: var(--muted); }
 .roster.grade-only { margin: 0 auto; border: 1px solid var(--line-soft); }
+/* Header: the cohort's name (switch cohorts) + ⓘ course details; phones: its own line under the header */
+.top { position: relative; }
+.ct { display: inline-flex; align-items: center; gap: 4px; position: relative; }
+.ct-wide { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -30%); }
+.ct-narrow { display: none; justify-content: center; padding: 0 16px 6px; }
+.ct-name { font-size: 18px; font-weight: 700; color: var(--navy); background: none; border: 0; padding: 4px 6px; border-radius: 6px; }
+button.ct-name { cursor: pointer; }
+button.ct-name:hover { background: var(--blush-soft); }
+.ct-name .caret { font-size: 12px; color: var(--muted); }
+.ct-info { border: 0; background: none; padding: 4px; border-radius: 50%; cursor: pointer; color: var(--navy); display: grid; place-items: center; }
+.ct-info:hover { background: var(--blush-soft); }
+.ct-info svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.ct-menu { position: absolute; top: calc(100% + 6px); left: 50%; transform: translateX(-50%); z-index: 20; background: #fff; border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 24px rgba(0, 0, 0, .16); padding: 4px; display: grid; min-width: 180px; }
+.ct-menu button { background: none; border: 0; text-align: left; padding: 10px 12px; font-size: 15px; border-radius: 6px; cursor: pointer; white-space: nowrap; }
+.ct-menu button:hover, .ct-menu button.on { background: var(--blush-soft); }
+.ct-menu button.on { font-weight: 600; color: var(--navy); }
+@media (max-width: 760px) { .ct-wide { display: none; } .ct-narrow { display: flex; } }
+.pop .details { margin-top: 6px; }
+.revs { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; font-size: 14px; }
+.revs li.past { color: var(--taupe); }
+.revs li.next { font-weight: 700; color: var(--navy); }
+.revs li.next::after { content: "Next"; margin-left: 6px; font-size: 10px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; padding: 1px 5px; border-radius: 4px; background: var(--navy); color: #fff; }
