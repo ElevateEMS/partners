@@ -319,7 +319,7 @@ const COL_TIPS = {
   conduct: 'Academy Week conduct, like tardiness or leaving early. Click a number to see the type and date of each.',
   cpr: '✓ Card = their CPR card is uploaded. Otherwise, the date of the CPR class they signed up for (if applicable).',
   bg: '✓ = FieldPrint fingerprinting is scheduled. Due one month before Academy Week.',
-  clin: 'Cleared = their CPR card, background check, Ride Along Agreement, Vital Signs Practice and Ride Along Readiness attestation are all done, so they can begin ride-alongs and patient contacts.',
+  clin: 'Cleared = their CPR card, background check, Ride Along Agreement, Vital Signs Practice, review session assessment (classes from Spring 2027 on) and Ride Along Readiness attestation are all done, so they can begin ride-alongs and patient contacts.',
   pc: 'Patient contacts from ride-alongs. 10 are required per VAOEMS requirements, and at least 5 must be real patient contacts to attend Academy Week. The rest can be simulated with staff at Academy Week.',
   assign: 'Student Hub assignments done, out of 10. Click a number to see which ones.',
   aw: 'Confirms they’ve finished everything needed to attend Academy Week. Due the day before it starts.',
