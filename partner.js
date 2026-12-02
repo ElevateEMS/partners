@@ -132,12 +132,13 @@ function cohortView(c) {
   const low = active.filter(s => s.grade && !s.grade.pass).length;
   return `${dates}
     <section class="box">
-      <div class="box-head"><h2>Students</h2><span class="muted small">${active.length} active${out.length ? ' · ' + out.length + ' dropped/withdrawn' : ''}</span></div>
+      <div class="box-head"><h2>Students</h2><span class="muted small">${active.length} student${active.length === 1 ? '' : 's'} enrolled</span></div>
       ${quiet || low ? `<p class="summary">${[low ? `<span class="tag rose">${low} under ${80}%</span>` : '', quiet ? `<span class="tag honey">${quiet} quiet this week</span>` : ''].join(' ')}</p>` : ''}
       ${active.length > 6 ? `<label class="search">${ICON.search}<input id="search" type="search" placeholder="Find a student" value="${esc(S.search)}" autocomplete="off" aria-label="Find a student"></label>` : ''}
       ${shown.length ? rosterTable(shown) : ''}
       <div class="cards on-narrow">${shown.map(studentCard).join('') || '<p class="empty">Nobody matches.</p>'}</div>
-      ${out.length ? `<p class="mini-head">No longer in the course</p><ul class="out">${out.map(s => `<li><span>${esc(s.name)}</span><span class="tag">Dropped/Withdrawn</span></li>`).join('')}</ul>` : ''}
+      ${out.length ? `<div class="out-fold"><button class="out-head" data-act="outFold" aria-expanded="${!!S.outOpen}"><span><span class="caret">${S.outOpen ? '▾' : '▸'}</span> Dropped &amp; withdrawn</span><span class="muted">${out.length}</span></button>
+        ${S.outOpen ? `<ul class="out">${out.map(s => `<li><span>${esc(s.name)}</span><span class="tag">Dropped/Withdrawn</span></li>`).join('')}</ul>` : ''}</div>` : ''}
     </section>`;
 }
 
@@ -287,6 +288,7 @@ document.addEventListener('click', async e => {
   if (a === 'signout') { signOut(); render(); }
   if (a === 'cohort') { S.pop = null; S.cohort = el.dataset.k; keep('partner-cohort', S.cohort); S.search = ''; render(); scrollTo(0, 0); }
   if (a === 'assign') { S.open[el.dataset.id] = !S.open[el.dataset.id]; render(); }
+  if (a === 'outFold') { S.outOpen = !S.outOpen; render(); }
   if (a === 'card') { S.card[el.dataset.id] = !S.card[el.dataset.id]; render(); }
   if (a === 'tip') { S.tip = S.tip === el.dataset.k ? null : el.dataset.k; render(); return; }
   if (a === 'pop') { S.pop = { k: el.dataset.k, id: el.dataset.id }; S.menu = false; render(); }

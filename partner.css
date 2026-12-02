@@ -146,7 +146,7 @@ article.tap-card:hover { border-color: var(--taupe); }
 .sum .caret { margin-left: auto; font-size: 12px; }
 /* Computers: the roster table instead of the cards */
 .on-wide { display: none; }
-@media (min-width: 900px) {
+@media (min-width: 1250px) {
   .top, .tabs, .wrap { max-width: 1200px; }
   .on-wide { display: block; }
   .on-narrow { display: none; }
@@ -156,7 +156,7 @@ article.tap-card:hover { border-color: var(--taupe); }
 .roster th { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; line-height: 1.25; padding: 8px 8px; text-align: center; vertical-align: bottom; border-bottom: 1px solid var(--line); background: var(--blush-soft); }
 .roster td { padding: 9px 8px; text-align: center; border-bottom: 1px solid var(--line-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .roster tbody tr:hover td { background: #fafbfc; }
-.roster .n { color: var(--muted); }
+.roster .n { color: var(--muted); padding-left: 4px; padding-right: 4px; }
 .roster .name { text-align: left; }
 .name-btn { all: unset; cursor: pointer; font-weight: 600; color: var(--navy); }
 .name-btn:hover { text-decoration: underline; text-underline-offset: 3px; }
@@ -194,3 +194,8 @@ button.chip:hover { border-color: var(--navy); }
 .roster th.last .tip { left: auto; right: 0; transform: none; }
 .roster th.has-tip:hover .tip, .roster th.has-tip.open .tip { display: block; }
 .aw-h { white-space: nowrap; font-size: 11px; letter-spacing: .01em; }
+/* Dropped & withdrawn: folded under the students (only when there's someone) */
+.out-fold { margin-top: 14px; border-top: 1px solid var(--line-soft); padding-top: 6px; }
+.out-head { all: unset; box-sizing: border-box; cursor: pointer; width: 100%; display: flex; justify-content: space-between; align-items: center; padding: 8px 0; font-size: 14px; font-weight: 600; color: var(--muted); }
+.out-head:hover { color: var(--navy); }
+.out-head .caret { font-size: 11px; margin-right: 4px; }
