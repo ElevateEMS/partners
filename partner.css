@@ -192,7 +192,7 @@ button.chip:hover { border-color: var(--navy); }
 .roster th.name .tip { left: 0; transform: none; }
 .roster th.last .tip { left: auto; right: 0; transform: none; }
 .roster th.has-tip:hover .tip, .roster th.has-tip.open .tip { display: block; }
-.aw-h { white-space: nowrap; font-size: 11px; letter-spacing: .01em; }
+.aw-h { white-space: nowrap; font-size: 11px; letter-spacing: 0; }
 /* Dropped & withdrawn: folded under the students (only when there's someone) */
 .out-fold { margin-top: 14px; border-top: 1px solid var(--line-soft); padding-top: 6px; }
 .out-head { all: unset; box-sizing: border-box; cursor: pointer; width: 100%; display: flex; justify-content: space-between; align-items: center; padding: 8px 0; font-size: 14px; font-weight: 600; color: var(--muted); }
@@ -202,7 +202,7 @@ button.chip:hover { border-color: var(--navy); }
 .roster th.last, .roster td.last { border-left: 2px solid var(--line); }
 /* Course / Academy Week switch, Pass / Fail marks, the * footnote */
 .side-switch { display: flex; justify-content: center; margin: 0 auto; }
-.side-switch button { border: 1px solid var(--line); background: #fff; padding: 8px 22px; font-size: 14px; font-weight: 500; color: var(--muted); cursor: pointer; margin-left: -1px; }
+.side-switch button { width: 9.5em; border: 1px solid var(--line); background: #fff; padding: 8px 12px; font-size: 14px; font-weight: 500; color: var(--muted); cursor: pointer; margin-left: -1px; }
 .side-switch button:first-child { border-radius: 999px 0 0 999px; margin-left: 0; }
 .side-switch button:last-child { border-radius: 0 999px 999px 0; }
 .side-switch button.on { background: var(--navy); border-color: var(--navy); color: #fff; }

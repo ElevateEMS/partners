@@ -151,7 +151,7 @@ function cohortView(c) {
   const low = active.filter(s => s.grade && !s.grade.pass).length;
   // Course / Academy Week (Full progress only): starts on Academy Week a month before it; a tap is remembered here.
   const full = active.some(s => lvOf(s) >= 2), aw = full && sideOf(c) === 'aw';
-  const flip = full ? `<div class="side-switch" role="group" aria-label="Course or Academy Week">${[['course', 'Course'], ['aw', 'Academy Week']].map(([k, l]) =>
+  const flip = full ? `<div class="side-switch" role="group" aria-label="Coursework or Academy Week">${[['course', 'Coursework'], ['aw', 'Academy Week']].map(([k, l]) =>
     `<button class="${sideOf(c) === k ? 'on' : ''}" data-act="side" data-k="${k}" aria-pressed="${sideOf(c) === k}">${l}</button>`).join('')}</div>` : '';
   return `${dates}${flip}
     <section class="box">
@@ -236,6 +236,13 @@ const COL_TIPS = {
   last: 'Their last Student Hub sign-in. Green = within the last 7 days, yellow = not. Click to see their activity.',
 };
 const gradeCell = g => g ? `<b class="${g.pass ? '' : 'low'}">${esc(String(Math.round(g.value * 10) / 10))}${g.final ? '' : '*'}</b>` : '<span class="no">–</span>';
+// Column widths (of the Students box): # 3% and Student 17% on every table, so the name column stays put when you flip
+// between Course and Academy Week; the other n columns split the rest evenly (Full progress: the table fills the width).
+// Fewer columns (Grade only, Grade + activity): 10% each, and the table is just that wide.
+function colWidths(n, fill) {
+  const W = fill ? 100 : Math.min(100, 20 + 10 * n), each = fill ? 80 / n : (W - 20) / n, pc = x => (x / W * 100).toFixed(3) + '%';
+  return { width: W + '%', cols: `<colgroup><col style="width:${pc(3)}"><col style="width:${pc(17)}">${('<col style="width:' + pc(each) + '">').repeat(n)}</colgroup>` };
+}
 function rosterTable(list) {
   const top = Math.max(...list.map(lvOf)), yes = '<span class="yes">✓</span>', no = '<span class="no">–</span>';
   const full = [['cpr', 'CPR<br>Card'], ['bg', 'Background<br>Check'], ['clin', 'Clinical<br>Clearance'], ['pc', 'Patient<br>Contacts'], ['assign', 'Assignments'], ['aw', '<span class="aw-h">Academy Week</span><br>Attestation']];
@@ -263,18 +270,17 @@ function rosterTable(list) {
   };
   // Even columns (like the Admin Roster): # 3, Student 17, every other column 10 (of the full table). Fewer columns: the
   // table is just as much narrower, so each column keeps the same width.
-  const n = 1 + (top >= 2 ? full.length + 1 : 0) + (top >= 1 ? 1 : 0), W = 20 + 10 * n, pc = x => (x / W * 100).toFixed(3) + '%';
-  const cols = `<colgroup><col style="width:${pc(3)}"><col style="width:${pc(17)}">${('<col style="width:' + pc(10) + '">').repeat(n)}</colgroup>`;
-  return `<div class="table-wrap on-wide"><table class="roster" style="width:${Math.min(W, 100)}%">${cols}<thead>${head}</thead><tbody>${list.map(row).join('')}</tbody></table></div>`;
+  const cw = colWidths(1 + (top >= 2 ? full.length + 1 : 0) + (top >= 1 ? 1 : 0), top >= 2);
+  return `<div class="table-wrap on-wide"><table class="roster" style="width:${cw.width}">${cw.cols}<thead>${head}</thead><tbody>${list.map(row).join('')}</tbody></table></div>`;
 }
 // The Academy Week side (Full progress): final course grade, patient contacts, skills, psychomotor exam, last class
-// paperwork, final disposition, Academy Week conduct, then Last Active. Same even columns and lines as the Course side.
+// paperwork, final disposition and Academy Week conduct (no Last Active here; the name still opens their activity). Same even columns and lines as the Course side.
 function awTable(list) {
   const top = Math.max(...list.map(lvOf)), yes = '<span class="yes">✓</span>', no = '<span class="no">–</span>';
   const th = (k, label, cls = '') => `<th class="has-tip ${cls} ${S.tip === k ? 'open' : ''}" data-act="tip" data-k="${k}">${label}<span class="tip" role="tooltip">${COL_TIPS[k]}</span></th>`;
   const cols = [['awpc', 'Patient<br>Contacts'], ['skills', 'Skills'], ['psych', 'Psychomotor<br>Exam'], ['lastpaper', 'Last Class<br>Paperwork'], ['dispo', 'Final<br>Disposition'], ['conduct', 'Conduct']];
-  const n = 1 + cols.length + (top >= 1 ? 1 : 0), W = 20 + 10 * n, pc = x => (x / W * 100).toFixed(3) + '%';
-  const head = `<tr><th class="n">#</th>${top >= 1 ? th('name', 'Student', 'name') : '<th class="name">Student</th>'}${th('fgrade', 'Final Course<br>Grade')}${cols.map(([k, h]) => th(k, h)).join('')}${top >= 1 ? th('last', 'Last<br>Active', 'last') : ''}</tr>`;
+  const cw = colWidths(1 + cols.length, true);
+  const head = `<tr><th class="n">#</th>${top >= 1 ? th('name', 'Student', 'name') : '<th class="name">Student</th>'}${th('fgrade', 'Final Course<br>Grade')}${cols.map(([k, h]) => th(k, h)).join('')}</tr>`;
   const mark = v => v === 'Pass' ? '<span class="pf pass">Pass</span>' : v === 'Fail' ? '<span class="pf fail">Fail</span>' : no;
   const row = (s, i) => {
     const a = s.activity, p = s.progress, w = s.aw, id = S.cohort + '|' + s.name;
@@ -282,10 +288,9 @@ function awTable(list) {
     const cells = !w ? cols.map(() => '<td></td>').join('') : `<td><span class="chip ${p.contacts >= p.contactsGoal ? 'done' : ''}">${p.contacts} / ${p.contactsGoal}</span></td>
       <td>${w.skills ? yes : no}</td><td>${mark(w.psych)}</td><td>${w.lastPaper ? yes : no}</td><td>${mark(w.dispo)}</td>
       <td>${w.conduct.length ? `<button class="chip warn" data-act="pop" data-k="conduct" data-id="${esc(id)}" title="Type and date of each">${w.conduct.length}</button>` : no}</td>`;
-    const last = top >= 1 ? `<td class="last ${a ? 'tap' : ''}" ${a ? `data-act="pop" data-k="who" data-id="${esc(id)}" title="Student Hub activity"` : ''}>${a ? `<span class="dot ${a.flag === 'Active' ? 'on' : a.flag === 'Quiet' ? 'quiet' : ''}"></span>${esc(dayWhen(a.last))}` : ''}</td>` : '';
-    return `<tr><td class="n">${i + 1}</td><td class="name">${name}</td><td class="grade-c">${gradeCell(s.grade)}</td>${cells}${last}</tr>`;
+    return `<tr><td class="n">${i + 1}</td><td class="name">${name}</td><td class="grade-c">${gradeCell(s.grade)}</td>${cells}</tr>`;
   };
-  return `<div class="table-wrap on-wide"><table class="roster" style="width:${Math.min(W, 100)}%"><colgroup><col style="width:${pc(3)}"><col style="width:${pc(17)}">${('<col style="width:' + pc(10) + '">').repeat(n)}</colgroup><thead>${head}</thead><tbody>${list.map(row).join('')}</tbody></table></div>`;
+  return `<div class="table-wrap on-wide"><table class="roster" style="width:${cw.width}">${cw.cols}<thead>${head}</thead><tbody>${list.map(row).join('')}</tbody></table></div>`;
 }
 // Phones, Academy Week side: one short card each (always open).
 function awCard(s) {
