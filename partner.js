@@ -279,9 +279,9 @@ function rosterTable(list) {
   };
   // Even columns (like the Admin Roster): # 3, Student 17, every other column 10 (of the full table). Fewer columns: the
   // table is just as much narrower, so each column keeps the same width.
-  // Grade only: a small table in the middle of the box (# 34px, Student 260px, Course Grade 120px).
+  // Grade only: a small table in the middle of the box (# 34px, Student 340px, Course Grade 120px).
   const cw = top >= 1 ? colWidths(1 + (top >= 2 ? full.length + 2 : actCols.length), true)
-    : { width: '414px', cols: '<colgroup><col style="width:34px"><col style="width:260px"><col style="width:120px"></colgroup>' };
+    : { width: '494px', cols: '<colgroup><col style="width:34px"><col style="width:340px"><col style="width:120px"></colgroup>' };
   return `<div class="table-wrap on-wide"><table class="roster ${top >= 1 ? '' : 'grade-only'}" style="width:${cw.width}">${cw.cols}<thead>${head}</thead><tbody>${list.map(row).join('')}</tbody></table></div>`;
 }
 // The Academy Week side (Full progress): final course grade, patient contacts, skills, psychomotor exam, last class
