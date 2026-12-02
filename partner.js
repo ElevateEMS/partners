@@ -132,8 +132,8 @@ function homeView() {
 }
 
 // The cohort's name in the header: with 2+ cohorts it opens a short list to switch (S.ctMenu); the ⓘ next to it opens
-// the course details pop-up. Phones: the same thing on its own line under the header (.ct-narrow).
-const INFO_ICON = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5"/><path d="M12 7.6v.1"/></svg>';
+// the course details pop-up (a list icon). Phones: the same thing on its own line under the header (.ct-narrow).
+const INFO_ICON = '<svg viewBox="0 0 24 24"><path d="M9.5 6.5h10M9.5 12h10M9.5 17.5h10"/><path d="M4.75 6.5h.01M4.75 12h.01M4.75 17.5h.01" stroke-width="2.6"/></svg>'; // (a list: course details)
 function cohortTitle(list, c, cls = '') {
   const many = list.length > 1;
   return `<div class="ct ${cls}">
