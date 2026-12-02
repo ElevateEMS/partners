@@ -27,8 +27,19 @@ function when(iso) {
 }
 const readJson = k => { try { return JSON.parse(keep(k) || 'null'); } catch { return null; } };
 
+// A saved copy from an older version of this page may lack newer fields: fill them in so it still shows ("–").
+function tidy(d) {
+  if (!d || !Array.isArray(d.cohorts)) return null;
+  d.cohorts.forEach(c => { c.dates = c.dates || {}; c.students = (c.students || []).map(st => {
+    if (st.progress) { st.progress.paperwork = st.progress.paperwork || []; st.progress.assignments = st.progress.assignments || []; }
+    if (st.progress && !st.aw) st.aw = { skills: false, psych: '', lastPaper: false, dispo: '', conduct: [] };
+    if (st.aw) st.aw.conduct = st.aw.conduct || [];
+    return st;
+  }); });
+  return d;
+}
 const S = {
-  session: keep('partner-session'), data: readJson('partner-data'), // (the last copy shows at once; a fresh one follows)
+  session: keep('partner-session'), data: tidy(readJson('partner-data')), // (the last copy shows at once; a fresh one follows)
   step: 'email', email: keep('partner-email') || '', // email | code
   cohort: keep('partner-cohort') || '', open: {}, card: {}, pop: null, tip: null, search: '',
   busy: false, loading: false, err: '', note: '', menu: false, at: 0,
@@ -61,7 +72,7 @@ async function load() {
   S.loading = true; render();
   try {
     const d = await call('data');
-    S.data = { partners: d.partners, email: d.email, cohorts: d.cohorts, at: d.at };
+    S.data = tidy({ partners: d.partners, email: d.email, cohorts: d.cohorts, at: d.at });
     keep('partner-data', JSON.stringify(S.data)); S.at = Date.now();
   } catch (e) { if (S.session) toast(e.message); }
   S.loading = false; render();
@@ -172,7 +183,7 @@ function studentCard(s) {
     return `<article class="stu tap-card" data-act="card" data-id="${esc(id)}" role="button" aria-expanded="false">
       <div class="stu-head"><h3>${esc(s.name)}</h3>${grade}</div>
       ${a ? `<div class="act">${flag}<span>Last sign-in <b>${esc(when(a.last))}</b></span></div>` : ''}
-      <div class="sum"><span>Paperwork <b>${p.paperwork.filter(x => x.done).length}/${p.paperwork.length}</b></span><span>Assignments <b>${done}/${total}</b></span><span>Contacts <b>${p.contacts}/${p.contactsGoal}</b></span><span><b>${cleared} of 4</b> cleared</span><span class="caret">▸</span></div>
+      <div class="sum"><span>Paperwork <b>${p.paperwork.length ? p.paperwork.filter(x => x.done).length + '/' + p.paperwork.length : '–'}</b></span><span>Assignments <b>${done}/${total}</b></span><span>Contacts <b>${p.contacts}/${p.contactsGoal}</b></span><span><b>${cleared} of 4</b> cleared</span><span class="caret">▸</span></div>
     </article>`;
   }
   const act = a ? `<div class="act">${flag}
@@ -185,7 +196,7 @@ function studentCard(s) {
     const line = (label, val) => `<li><span>${label}</span><b>${val}</b></li>`;
     const paper = p.paperwork.filter(x => x.done).length, pOpen = !!S.open[id + '|paper'];
     prog = `<ul class="prog">
-        <li class="tap" data-act="assign" data-id="${esc(id + '|paper')}" role="button" aria-expanded="${pOpen}"><span>First class paperwork <span class="caret">${pOpen ? '▾' : '▸'}</span></span><b>${paper === p.paperwork.length ? yes + ' ' : ''}<span class="frac">${paper} / ${p.paperwork.length}</span></b></li>
+        <li class="tap" data-act="assign" data-id="${esc(id + '|paper')}" role="button" aria-expanded="${pOpen}"><span>First class paperwork <span class="caret">${pOpen ? '▾' : '▸'}</span></span><b>${!p.paperwork.length ? no : (paper === p.paperwork.length ? yes + ' ' : '') + `<span class="frac">${paper} / ${p.paperwork.length}</span>`}</b></li>
         ${pOpen ? `<li class="assign-list"><ul>${p.paperwork.map(x => `<li>${x.done ? yes : no} ${esc(x.label)}</li>`).join('')}</ul></li>` : ''}
         <li class="tap" data-act="assign" data-id="${esc(id)}" role="button" aria-expanded="${listOpen}"><span>Assignments <span class="caret">${listOpen ? '▾' : '▸'}</span></span><b>${bar(done, total)}<span class="frac">${done} / ${total}</span></b></li>
         ${listOpen ? `<li class="assign-list"><ul>${p.assignments.map(x => `<li>${x.done ? yes : no} ${esc(x.label)}</li>`).join('')}</ul></li>` : ''}
@@ -240,7 +251,7 @@ function rosterTable(list) {
       if (!p) cells = '<td></td>' + full.map(() => '<td></td>').join('');
       else {
         const done = p.assignments.filter(x => x.done).length, paper = p.paperwork.filter(x => x.done).length;
-        cells = `<td><button class="chip ${paper === p.paperwork.length ? 'done' : ''}" data-act="pop" data-k="paper" data-id="${esc(id)}" title="Which ones are done">${paper} / ${p.paperwork.length}</button></td><td>${/card/i.test(p.cpr || '') ? yes + ' Card' : p.cpr ? esc(p.cpr.replace(/^CPR c/, 'C').replace(/\/(20)?\d\d$/, '')) : no}</td>
+        cells = `<td>${!p.paperwork.length ? no : `<button class="chip ${paper === p.paperwork.length ? 'done' : ''}" data-act="pop" data-k="paper" data-id="${esc(id)}" title="Which ones are done">${paper} / ${p.paperwork.length}</button>`}</td><td>${/card/i.test(p.cpr || '') ? yes + ' Card' : p.cpr ? esc(p.cpr.replace(/^CPR c/, 'C').replace(/\/(20)?\d\d$/, '')) : no}</td>
           <td>${p.background ? yes : no}</td><td>${p.clinical ? yes + ' Eligible' : no}</td>
           <td><span class="chip ${p.contacts >= p.contactsGoal ? 'done' : ''}">${p.contacts} / ${p.contactsGoal}</span></td>
           <td><button class="chip ${done === p.assignments.length ? 'done' : ''}" data-act="pop" data-k="assign" data-id="${esc(id)}" title="Which ones are done">${done} / ${p.assignments.length}</button></td>
@@ -367,7 +378,10 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && S.pop) { S
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - S.at > 60e3) load(); });
 setInterval(() => { if (document.visibilityState === 'visible') load(); }, 5 * 60e3);
 
-render();
+try { render(); }
+catch (e) { // (a saved copy this version can't show: forget it and get a fresh one)
+  console.error(e); S.data = null; keep('partner-data', null); render();
+}
 if (S.session) load();
 
 /* ---------- Sample mode (config.js still says PASTE) ---------- */
