@@ -30,7 +30,7 @@ const readJson = k => { try { return JSON.parse(keep(k) || 'null'); } catch { re
 const S = {
   session: keep('partner-session'), data: readJson('partner-data'), // (the last copy shows at once; a fresh one follows)
   step: 'email', email: keep('partner-email') || '', // email | code
-  cohort: keep('partner-cohort') || '', open: {}, card: {}, search: '',
+  cohort: keep('partner-cohort') || '', open: {}, card: {}, pop: null, search: '',
   busy: false, loading: false, err: '', note: '', menu: false, at: 0,
 };
 
@@ -116,7 +116,7 @@ function homeView() {
   <main class="wrap">
     ${c ? cohortView(c) : `<section class="box"><p class="empty">Nothing is shared with you right now. If that’s a surprise, reach out to Elevate EMS.</p></section>`}
     <p class="foot muted small">${d.at ? 'Updated ' + esc(when(d.at)) + ' · ' : ''}Elevate EMS Academy</p>
-  </main>`;
+  </main>${c && S.pop ? popView(c) : ''}`;
 }
 
 function cohortView(c) {
@@ -135,7 +135,8 @@ function cohortView(c) {
       <div class="box-head"><h2>Students</h2><span class="muted small">${active.length} active${out.length ? ' · ' + out.length + ' dropped/withdrawn' : ''}</span></div>
       ${quiet || low ? `<p class="summary">${[low ? `<span class="tag rose">${low} under ${80}%</span>` : '', quiet ? `<span class="tag honey">${quiet} quiet this week</span>` : ''].join(' ')}</p>` : ''}
       ${active.length > 6 ? `<label class="search">${ICON.search}<input id="search" type="search" placeholder="Find a student" value="${esc(S.search)}" autocomplete="off" aria-label="Find a student"></label>` : ''}
-      <div class="cards">${shown.map(studentCard).join('') || '<p class="empty">Nobody matches.</p>'}</div>
+      ${shown.length ? rosterTable(shown) : ''}
+      <div class="cards on-narrow">${shown.map(studentCard).join('') || '<p class="empty">Nobody matches.</p>'}</div>
       ${out.length ? `<p class="mini-head">No longer in the course</p><ul class="out">${out.map(s => `<li><span>${esc(s.name)}</span><span class="tag">Dropped/Withdrawn</span></li>`).join('')}</ul>` : ''}
     </section>`;
 }
@@ -181,6 +182,54 @@ function studentCard(s) {
   return `<article class="stu ${p ? 'is-open' : ''}">${p ? `<div class="tap-card" data-act="card" data-id="${esc(id)}" role="button" aria-expanded="true">${head}<span class="caret close-caret">▾</span></div>` : head}${act}${prog}</article>`;
 }
 
+// Computers (900px and wider): one row per student, like the Admin app's Roster. Columns follow the highest level shared
+// in this cohort (a student shared at less has those cells blank). Grade right after the name; Last Active last, set apart.
+// The name opens their Student Hub activity; "n / 10" under Assignments opens which ones are done. Phones: the cards.
+const lvOf = s => ['Grade only', 'Grade + activity', 'Full progress'].indexOf(s.level);
+const dayWhen = iso => { if (!iso) return 'Never'; const w = when(iso); return /^(Today|Yesterday)/.test(w) ? w.split(' ')[0] : new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); };
+function rosterTable(list) {
+  const top = Math.max(...list.map(lvOf)), yes = '<span class="yes">✓</span>', no = '<span class="no">–</span>';
+  const full = [['CPR', 'CPR'], ['Background<br>Check', 'Background check'], ['Clinical<br>Clearance', 'Clinical clearance'], ['Patient<br>Contacts', 'Patient contacts'], ['Assignments', 'Assignments'], ['AW<br>Attestation', 'Academy Week attestation']];
+  const head = `<tr><th class="n">#</th><th class="name">Student</th><th>Grade</th>${top >= 2 ? full.map(([h, t]) => `<th title="${t}">${h}</th>`).join('') : ''}${top >= 1 ? '<th class="last" title="Last Student Hub sign-in · green = in the last 7 days, yellow = not">Last<br>Active</th>' : ''}</tr>`;
+  const row = (s, i) => {
+    const g = s.grade, a = s.activity, p = s.progress, id = S.cohort + '|' + s.name;
+    const name = a ? `<button class="name-btn" data-act="pop" data-k="who" data-id="${esc(id)}" title="Student Hub activity">${esc(s.name)}</button>` : esc(s.name);
+    const grade = g ? `<b class="${g.pass ? '' : 'low'}">${esc(String(Math.round(g.value * 10) / 10))}</b>${g.final ? '' : '<span class="so-far">so far</span>'}` : no;
+    let cells = '';
+    if (top >= 2) {
+      if (!p) cells = full.map(() => '<td></td>').join('');
+      else {
+        const done = p.assignments.filter(x => x.done).length;
+        cells = `<td>${/card/i.test(p.cpr || '') ? yes + ' Card' : p.cpr ? esc(p.cpr.replace(/^CPR c/, 'C').replace(/\/(20)?\d\d$/, '')) : no}</td>
+          <td>${p.background ? yes : no}</td><td>${p.clinical ? yes + ' Eligible' : no}</td>
+          <td><span class="chip ${p.contacts >= p.contactsGoal ? 'done' : ''}">${p.contacts} / ${p.contactsGoal}</span></td>
+          <td><button class="chip ${done === p.assignments.length ? 'done' : ''}" data-act="pop" data-k="assign" data-id="${esc(id)}" title="Which ones are done">${done} / ${p.assignments.length}</button></td>
+          <td>${p.attestation ? yes : no}</td>`;
+      }
+    }
+    const last = top >= 1 ? `<td class="last">${a ? `<span class="dot ${a.flag === 'Active' ? 'on' : a.flag === 'Quiet' ? 'quiet' : ''}"></span>${esc(dayWhen(a.last))}` : ''}</td>` : '';
+    return `<tr><td class="n">${i + 1}</td><td class="name">${name}</td><td class="grade-c">${grade}</td>${cells}${last}</tr>`;
+  };
+  return `<div class="table-wrap on-wide"><table class="roster"><thead>${head}</thead><tbody>${list.map(row).join('')}</tbody></table></div>`;
+}
+// The pop-up from the table: their activity (who) or their assignments (assign). S.pop = { k, id }.
+function popView(c) {
+  const s = c.students.find(x => S.cohort + '|' + x.name === S.pop.id);
+  if (!s) return '';
+  const yes = '<span class="yes">✓</span>', no = '<span class="no">–</span>', a = s.activity, p = s.progress;
+  let body = '';
+  if (S.pop.k === 'who' && a) {
+    const line = (l, v) => `<li><span>${l}</span><b>${v}</b></li>`;
+    body = `${a.flag ? `<p><span class="tag ${a.flag === 'Active' ? 'sage' : 'honey'}">${a.flag}</span> <span class="muted small">${a.flag === 'Active' ? 'Signed in within the last 7 days' : 'No sign-in in the last 7 days'}</span></p>` : ''}
+      <ul class="prog">${line('Last sign-in', esc(when(a.last)))}${line('Sign-ins this week', a.week)}${line('Sign-ins in all', a.signIns)}${line('Total time', esc(mins(a.totalMin)))}${line('Average visit', esc(mins(a.avgMin)))}</ul>`;
+  } else if (S.pop.k === 'assign' && p) {
+    body = `<ul class="pop-list">${p.assignments.map(x => `<li>${x.done ? yes : no} ${esc(x.label)}</li>`).join('')}</ul>`;
+  } else return '';
+  return `<div class="overlay" data-act="popClose"><div class="pop" role="dialog" aria-label="${esc(s.name)}" data-stop>
+    <div class="pop-head"><div><h2>${esc(s.name)}</h2><p class="muted small">${S.pop.k === 'who' ? 'Student Hub activity' : 'Assignments'}</p></div><button class="x" data-act="popClose" aria-label="Close">×</button></div>
+    ${body}</div></div>`;
+}
+
 /* ---------- Events ---------- */
 document.addEventListener('submit', async e => {
   e.preventDefault();
@@ -218,12 +267,15 @@ document.addEventListener('click', async e => {
   if (a === 'refresh') load();
   if (a === 'menu') { S.menu = !S.menu; render(); }
   if (a === 'signout') { signOut(); render(); }
-  if (a === 'cohort') { S.cohort = el.dataset.k; keep('partner-cohort', S.cohort); S.search = ''; render(); scrollTo(0, 0); }
+  if (a === 'cohort') { S.pop = null; S.cohort = el.dataset.k; keep('partner-cohort', S.cohort); S.search = ''; render(); scrollTo(0, 0); }
   if (a === 'assign') { S.open[el.dataset.id] = !S.open[el.dataset.id]; render(); }
   if (a === 'card') { S.card[el.dataset.id] = !S.card[el.dataset.id]; render(); }
+  if (a === 'pop') { S.pop = { k: el.dataset.k, id: el.dataset.id }; S.menu = false; render(); }
+  if (a === 'popClose' && !(e.target.closest('[data-stop]') && !e.target.closest('.x'))) { S.pop = null; render(); }
 });
 document.addEventListener('input', e => { if (e.target.id === 'search') { S.search = e.target.value; render(); } });
 // Live: fresh numbers whenever the page comes back into view (at most once a minute), and every 5 minutes while open.
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && S.pop) { S.pop = null; render(); } });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - S.at > 60e3) load(); });
 setInterval(() => { if (document.visibilityState === 'visible') load(); }, 5 * 60e3);
 
