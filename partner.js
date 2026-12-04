@@ -158,9 +158,9 @@ const INFO_ICON = '<svg viewBox="0 0 24 24"><rect x="5" y="4.5" width="14" heigh
 function cohortTitle(list, c, cls = '') {
   const many = list.length > 1;
   return `<div class="ct ${cls}">
-    ${many ? `<button class="ct-name" data-act="ctMenu" aria-expanded="${!!S.ctMenu}" aria-label="Switch cohort">${esc(c.key)} <span class="caret">▾</span></button>` : `<span class="ct-name">${esc(c.key)}</span>`}
+    ${many ? `<button class="ct-name" data-act="ctMenu" aria-expanded="${!!S.ctMenu}" aria-label="Switch cohort">${esc(c.name || c.key)} <span class="caret">▾</span></button>` : `<span class="ct-name">${esc(c.name || c.key)}</span>`}
     <button class="ct-info" data-act="pop" data-k="details" title="Course details" aria-label="Course details">${INFO_ICON}</button>
-    ${many && S.ctMenu ? `<div class="ct-menu" role="menu">${list.map(x => `<button class="${x.key === c.key ? 'on' : ''}" role="menuitem" data-act="cohort" data-k="${esc(x.key)}">${esc(x.key)}</button>`).join('')}</div>` : ''}
+    ${many && S.ctMenu ? `<div class="ct-menu" role="menu">${list.map(x => `<button class="${x.key === c.key ? 'on' : ''}" role="menuitem" data-act="cohort" data-k="${esc(x.key)}">${esc(x.name || x.key)}</button>`).join('')}</div>` : ''}
   </div>`;
 }
 // The course details pop-up (every level): VAOEMS course no., orientation, Academy Week and every review session date.
@@ -168,7 +168,7 @@ function detailsView(c) {
   const dt = c.dates || {}, t = todayIso(), revs = dt.reviews || [], next = revs.find(r => r >= t);
   const line = (l, v) => v ? `<li><span>${l}</span><b>${v}</b></li>` : '';
   return `<div class="overlay" data-act="popClose"><div class="pop" role="dialog" aria-label="Course details" data-stop>
-    <div class="pop-head"><div><h2>${esc(c.key)}</h2><p class="muted small">Course details</p></div><button class="x" data-act="popClose" aria-label="Close">×</button></div>
+    <div class="pop-head"><div><h2>${esc(c.name || c.key)}</h2><p class="muted small">Course details</p></div><button class="x" data-act="popClose" aria-label="Close">×</button></div>
     <ul class="prog details">${line('VAOEMS course no.', esc(dt.courseNo || ''))}${line('Orientation', dt.firstDay ? esc(longDay(dt.firstDay)) : '')}
       ${line('Academy Week', dt.awStart ? esc(longDay(dt.awStart)) + (dt.awEnd ? ' – ' + esc(longDay(dt.awEnd)) : '') : '')}</ul>
     ${revs.length ? `<p class="mini-head">Review sessions</p><ul class="revs">${revs.map(r => `<li class="${r < t ? 'past' : ''} ${r === next ? 'next' : ''}">${esc(longDay(r))}</li>`).join('')}</ul>` : ''}
@@ -202,7 +202,7 @@ function chatView(c) {
         : `<p>${esc(m.text)}</p>${mine(m) ? `<div class="msg-acts"><button class="link" data-act="chatEdit" data-id="${esc(m.id)}">Edit</button><button class="link danger" data-act="chatDelete" data-id="${esc(m.id)}">Delete</button></div>` : ''}`}
     </li>`;
   return `<div class="overlay" data-act="popClose"><div class="pop chat-pop" role="dialog" aria-label="Messages" data-stop>
-    <div class="pop-head"><div><h2>${st ? esc(st.name) : 'Messages'}</h2><p class="muted small">${esc(c.key)} · with Elevate EMS${admin ? ' (you’re posting as Elevate EMS)' : ''}</p></div><button class="x" data-act="popClose" aria-label="Close">×</button></div>
+    <div class="pop-head"><div><h2>${st ? esc(st.name) : 'Messages'}</h2><p class="muted small">${esc(c.name || c.key)} · with Elevate EMS${admin ? ' (you’re posting as Elevate EMS)' : ''}</p></div><button class="x" data-act="popClose" aria-label="Close">×</button></div>
     ${sid ? `<p class="chat-filter">Showing messages about ${esc(st ? st.name : 'this student')} · <button class="link" data-act="chatAll">Show all</button></p>` : ''}
     <ul class="msgs" id="msgs">${list.map(msg).join('') || `<li class="muted msg-empty">${sid ? 'No messages about them yet.' : `No messages yet. Questions or concerns about the course or a student? Write to us here or <a href="mailto:${CONTACT_EMAILS}?subject=${encodeURIComponent('Question about ' + c.key)}">email us directly</a>.`}</li>`}</ul>
     <div class="chat-new">
