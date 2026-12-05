@@ -510,10 +510,12 @@ document.addEventListener('change', e => {
 });
 document.addEventListener('input', e => { if (e.target.id === 'search') { S.search = e.target.value; render(); } if (e.target.id === 'report-text') { S.report = S.report || {}; S.report.text = e.target.value; }
   if (e.target.id === 'chat-text' && S.chat) S.chat.text = e.target.value; if (e.target.id === 'chat-tag' && S.chat) S.chat.tag = e.target.value; });
-// Live: fresh numbers whenever the page comes back into view (at most once a minute), and every 5 minutes while open.
+// Fresh numbers once an hour while it's open and on screen, and when they come back to it after more than an hour away
+// (each refresh reads the class from the database, so not more often than that).
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && (S.pop || S.ctMenu)) { S.pop = null; S.ctMenu = false; render(); } });
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - S.at > 60e3) load(); });
-setInterval(() => { if (document.visibilityState === 'visible') load(); }, 5 * 60e3);
+const REFRESH_MS = 60 * 60e3;
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - S.at > REFRESH_MS) load(); });
+setInterval(() => { if (document.visibilityState === 'visible' && Date.now() - S.at > REFRESH_MS - 60e3) load(); }, 5 * 60e3);
 
 try { render(); }
 catch (e) { // (a saved copy this version can't show: forget it and get a fresh one)
